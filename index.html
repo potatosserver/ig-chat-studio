@@ -723,6 +723,106 @@
     }
     // === CLASSIFIER END ===
 
+
+    // ==========================================
+    // 系統訊息（like/react/貼圖反應/塗鴉/群組管理等）：不是使用者打的訊息，
+    // 不當聊天泡泡、不算統計。真實匯出：liked 1,388、reacted 1,194、
+    // sticker 反應 55、doodle 33、quiet mode 44、主題/群組照 68、群組管理 129。
+    // like/react 在資料層合併成目標訊息的 reaction chip（分頁載入也不漏）。
+    // === SYSTEM MSG START ===
+    function classifySystemMessage(msg) {
+      if (!msg || typeof msg !== 'object') return null;
+      if (msg.share || msg.photos?.length || msg.videos?.length ||
+          msg.audio_files?.length || msg.gifs?.length || msg.call_duration != null) return null;
+      const c = (msg.content || '').trim();
+      if (!c) return null;
+      let m;
+      if ((m = c.match(/^(?:(.+?)\s+)?liked a message\.?$/i)))
+        return { kind: 'like', emoji: '❤️', actor: (m[1] || msg.sender || '').trim() };
+      if ((m = c.match(/^(?:(.+?)\s+)?reacted\s+(.+?)\s+to (a|your) message\.?$/i)))
+        return { kind: 'react', emoji: m[2].trim(), actor: (m[1] || msg.sender || '').trim(), toMine: m[3].toLowerCase() === 'your' };
+      if ((m = c.match(/^(?:(.+?)\s+)?added a sticker to your message/i)))
+        return { kind: 'sticker_reaction', emoji: '🏷️', actor: (m[1] || msg.sender || '').trim(), toMine: true };
+      if (/對(你|您)的訊息(按了讚|做出了反應|按讚)/.test(c) || /按了讚$/.test(c))
+        return { kind: 'like', emoji: '❤️', actor: msg.sender || '' };
+      if ((m = c.match(/^(?:(.+?)\s+)?sent a doodle/i)))
+        return { kind: 'doodle', actor: (m[1] || msg.sender || '').trim() };
+      if (/wasn't notified about this message because they're in quiet mode/i.test(c))
+        return { kind: 'quiet', actor: msg.sender || '' };
+      if (/changed the (theme|group photo)|created the group chat|added .+ to the group|left the group|set (your|their own|.+?) nickname|changed the group name|named the group|加入了群組|退出了群組|移除了.+|已將.+設為|更改了群組|建立了群組/i.test(c))
+        return { kind: 'admin', actor: msg.sender || '' };
+      if (/started a (video )?call|ended the call|missed a (video )?call/i.test(c))
+        return { kind: 'call', actor: msg.sender || '' };
+      return null;
+    }
+    function systemMessageLabel(m) {
+      const actor = m.systemActor || m.sender || '';
+      switch (m.system) {
+        case 'like': return `❤️ ${actor} 對一則訊息按了讚`;
+        case 'react': return `${m.systemEmoji || ''} ${actor} 對一則訊息做出了反應`;
+        case 'sticker_reaction': return `🏷️ ${actor} 對一則訊息加了貼圖反應`;
+        case 'doodle': return `🎨 ${actor} 傳送了塗鴉`;
+        case 'quiet': return `🔕 ${actor} 開啟勿擾模式，未收到通知`;
+        default: return (m.content || '').replace(/\s*Update your app to view\.\s*Update\s*$/i, '').trim();
+      }
+    }
+    // 資料層合併：like/react/貼圖反應併入目標訊息 reactions 並標記不渲染；
+    // 找不到目標才留著置中顯示。冪等：已處理（systemMerged/system 欄位）不重跑。
+    function mergeSystemReactions(messages, myIdentity) {
+      const stats = { system: 0, merged: 0, deduped: 0, centered: 0 };
+      const byChat = {};
+      for (const m of messages) (byChat[m.chat] ||= []).push(m);
+      for (const list of Object.values(byChat)) {
+        list.sort((a, b) => a.timestamp_ms - b.timestamp_ms);
+        for (let i = 0; i < list.length; i++) {
+          const m = list[i];
+          if (!m.system) {
+            const sys = classifySystemMessage(m);
+            if (sys) { m.system = sys.kind; m.systemEmoji = sys.emoji || ''; m.systemActor = sys.actor || m.sender; m.systemToMine = !!sys.toMine; }
+          }
+          if (!m.system) continue;
+          stats.system++;
+          if (!['like', 'react', 'sticker_reaction'].includes(m.system)) { stats.centered++; continue; }
+          if (m.systemMerged) { stats.merged++; continue; }
+          const actor = m.systemActor || m.sender;
+          const emoji = m.systemEmoji || '❤️';
+          // 先找已有相同 actor+emoji reaction 的訊息（reactions 欄位已記錄）-> 去重隱藏
+          let target = null, dedup = false;
+          for (let j = i - 1; j >= 0 && i - j <= 300; j--) {
+            const t = list[j];
+            if (t.system) continue;
+            if ((t.reactions || []).some(r => r.actor === actor && r.reaction === emoji && !r.fromSystem)) { target = t; dedup = true; break; }
+          }
+          if (!target) {
+            // 否則併入時間上最接近的前一則非本人（actor 以外）訊息；to your message 優先找我的
+            let fallback = null;
+            for (let j = i - 1; j >= 0; j--) {
+              const t = list[j];
+              if (t.system || t.sender === actor) continue;
+              if (!fallback) fallback = t;
+              if (m.systemToMine && myIdentity && t.sender === myIdentity) { target = t; break; }
+              if (!m.systemToMine) { target = t; break; }
+              if (i - j > 300) break;
+            }
+            if (!target) target = fallback;
+          }
+          if (target) {
+            target.reactions = target.reactions || [];
+            if (!target.reactions.some(r => r.actor === actor && r.reaction === emoji))
+              target.reactions.push({ reaction: emoji, actor, fromSystem: true });
+            else dedup = true;
+            m.systemMerged = true;
+            stats.merged++; if (dedup) stats.deduped++;
+          } else stats.centered++;
+        }
+      }
+      return stats;
+    }
+    const isSystemMsg = (m) => !!m?.system;
+    const visibleMsgs = (msgs) => msgs.filter(m => !m.systemMerged);
+    const realMsgs = (msgs) => msgs.filter(m => !m.system);
+    // === SYSTEM MSG END ===
+
     function formatCallDuration(sec) {
       const n = Number(sec);
       if (!isFinite(n) || n < 0) return '';
@@ -733,6 +833,7 @@
     // 列表預覽 / AI 逐字稿用的純文字摘要（結構化訊息沒有 content 時也有字）
     function messagePreview(m) {
       if (!m) return '';
+      if (m.system) return systemMessageLabel(m);
       if (m.call_duration != null) return `📞 通話 ${formatCallDuration(m.call_duration)}`;
       const parts = [];
       if (m.content) parts.push(m.content);
@@ -893,6 +994,7 @@
       allMessages = msgs;
       chatMeta = (cached.chats && typeof cached.chats === 'object') ? cached.chats : {};
       myIdentity = cached.myIdentity || '';
+      mergeSystemReactions(allMessages, myIdentity);
       deriveChatMap();
       rebuildDirectChatCache();
       return true;
@@ -1592,6 +1694,7 @@
         const zipDecodeName = ${zipDecodeName.toString()};
         const parseZipIndex = ${parseZipIndex.toString()};
         const extractZipEntryBlob = ${extractZipEntryBlob.toString()};
+        const classifySystemMessage = ${classifySystemMessage.toString()};
         function cheapHash(str) {  // FNV-1a，避免每則 JSON.stringify 大字串
           let h = 0x811c9dc5;
           for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
@@ -1648,7 +1751,8 @@
                       share_text: msg.share.share_text ? fixEncoding(msg.share.share_text) : '',
                       original_content_owner: msg.share.original_content_owner ? fixEncoding(msg.share.original_content_owner) : '' };
                     if (msg.reactions && msg.reactions.length) {
-                      item.reactions = msg.reactions.map(r => ({ reaction: fixEncoding(r.reaction || ''), actor: fixEncoding(r.actor || '') })).filter(r => r.reaction);
+                      // sticker_reaction 沒有 reaction emoji（真實匯出 182 筆/131 則），用 🏷️ 保留，不要整則丟掉
+                      item.reactions = msg.reactions.map(r => ({ reaction: fixEncoding(r.reaction || '') || (r.sticker_reaction ? '🏷️' : ''), actor: fixEncoding(r.actor || '') })).filter(r => r.reaction);
                     }
                     if (msg.call_duration != null) item.call_duration = Number(msg.call_duration);
                     if (msg.sticker) item.sticker = true;
@@ -1658,7 +1762,7 @@
                     if (seen.has(key)) continue;
                     seen.add(key);
                     allMessages.push(item);
-                    senderFreq[sender] = (senderFreq[sender] || 0) + 1;
+                    if (!classifySystemMessage(item)) senderFreq[sender] = (senderFreq[sender] || 0) + 1;
                     msgCount++;
                   }
                 }
@@ -1707,6 +1811,7 @@
         zipSourceFile = zipFile;
         if (result.mediaEntries) indexZipMediaEntries(result.mediaEntries);
       }
+      mergeSystemReactions(allMessages, myIdentity);
       deriveChatMap(true);  // Worker 已排序，主執行緒不重排
       rebuildDirectChatCache();
       setProgress('完成', 100, '載入完成', true);
@@ -1931,6 +2036,7 @@
       const excludeMedia = chkExcludeMedia.checked;
 
       const filtered = allMessages.filter(m => {
+        if (m.system) return false;
         if (m.timestamp_ms < startTime || m.timestamp_ms > endTime) return false;
         if (onlyDM && !directChatCache[m.chat]) return false;
         if (excludeMedia && isMediaOrPostMessage(m)) return false;
@@ -2058,11 +2164,8 @@
       const titleCounts = {};
       for (const k in chatMap) titleCounts[chatTitleOf(k)] = (titleCounts[chatTitleOf(k)] || 0) + 1;
       // IG 式：依最後訊息時間排序
-      const sortedKeys = Object.keys(chatMap).sort((a, b) => {
-        const la = chatMap[a][chatMap[a].length - 1]?.timestamp_ms || 0;
-        const lb = chatMap[b][chatMap[b].length - 1]?.timestamp_ms || 0;
-        return lb - la;
-      });
+      const lastRealTs = (k) => { const r = realMsgs(chatMap[k]); return r[r.length - 1]?.timestamp_ms || 0; };
+      const sortedKeys = Object.keys(chatMap).sort((a, b) => lastRealTs(b) - lastRealTs(a));
 
       const listFrag = document.createDocumentFragment();
       sortedKeys.forEach(key => {
@@ -2072,7 +2175,7 @@
         // 搜尋同時比對標題與成員名
         if (q && !title.toLowerCase().includes(q) &&
             !participants.some(name => name.toLowerCase().includes(q))) return;
-        const msgs = chatMap[key];
+        const msgs = realMsgs(chatMap[key]);
         const lastMsg = msgs[msgs.length - 1];
         const isDM = !!directChatCache[key];
         const others = participants.filter(name => name !== myIdentity);
@@ -2123,16 +2226,16 @@
       document.getElementById('chatTitleHeader').innerText = chatTitle;
 
       const totalMembersCount = participants.length || (aiGroupMembers.length + (myIdentity ? 1 : 0));
-      document.getElementById('chatSubHeader').innerText = `${totalMembersCount} 位成員 · ${pool.length.toLocaleString()} 則訊息`;
+      document.getElementById('chatSubHeader').innerText = `${totalMembersCount} 位成員 · ${realMsgs(pool).length.toLocaleString()} 則訊息`;
 
       const singleAvatarBox = document.getElementById('headerSingleAvatar');
       singleAvatarBox.innerHTML = '';
       singleAvatarBox.appendChild(createAvatarEl(chatTitle, 34));
 
       const freq = {};
-      pool.forEach(m => freq[m.sender] = (freq[m.sender] || 0) + 1);
+      realMsgs(pool).forEach(m => freq[m.sender] = (freq[m.sender] || 0) + 1);
       const memberProfiles = aiGroupMembers.map(name => `- 成員「${name}」：歷史累計發言 ${freq[name] || 0} 次。`).join('\n');
-      const transcript = pool.slice(-600).map(m => `[${m.sender}]: ${messagePreview(m)}`).join('\n');
+      const transcript = realMsgs(pool).slice(-600).map(m => `[${m.sender}]: ${messagePreview(m)}`).join('\n');
 
       systemPromptBase = `
 你現在同時扮演此 Instagram 對話「${chatTitle}」裡的全員群組成員（除使用者「${myIdentity || '我'}」外），並兼任「Meta AI」助理。
@@ -2177,8 +2280,9 @@ ${transcript}
         sendBtnText.innerText = "問 AI";
 
         chatMessageFlow.innerHTML = '';
-        historyRenderStartIndex = Math.max(0, msgs.length - CHUNK_SIZE);
-        const initialBatch = msgs.slice(historyRenderStartIndex);
+        const visMsgs = visibleMsgs(msgs);
+        historyRenderStartIndex = Math.max(0, visMsgs.length - CHUNK_SIZE);
+        const initialBatch = visMsgs.slice(historyRenderStartIndex);
         const clusters = groupContinuousMessages(initialBatch);
         clusters.forEach(c => renderMessageCluster(c, chatMessageFlow, 'bottom'));
 
@@ -2227,7 +2331,7 @@ ${transcript}
 
         const prevHeight = unifiedScrollBox.scrollHeight;
         const newStartIndex = Math.max(0, historyRenderStartIndex - CHUNK_SIZE);
-        const msgs = chatMap[currentChatKey] || [];
+        const msgs = visibleMsgs(chatMap[currentChatKey] || []);
         const olderBatch = msgs.slice(newStartIndex, historyRenderStartIndex);
         historyRenderStartIndex = newStartIndex;
 
@@ -2250,7 +2354,7 @@ ${transcript}
     // 清理（@tag/#hashtag/URL/系統訊息）-> Intl.Segmenter 中文斷詞
     // -> log-odds 相對特色排名（該成員 vs 其他成員，大家都講的詞自然排不上去）
     // ==========================================
-    const SYSTEM_MSG_RE = /傳送了\s*\d+\s*[個份]附件|liked (a|your) message|reacted .+ to (a|your) message|started a (video )?call|ended the call|missed a (video )?call|加入了群組|退出了群組|將.+加入|移除了.+|changed the group|set the nickname|已將.+設為|named the group|created the group/i;
+    const SYSTEM_MSG_RE = /傳送了\s*\d+\s*[個份]附件|liked a message|reacted .+ to (a|your) message|added a sticker|sent a doodle|update your app|wasn't notified|quiet mode|changed the (theme|group)|started a (video )?call|ended the call|missed a (video )?call|加入了群組|退出了群組|將.+加入|移除了.+|set (your|their own|.+?) nickname|已將.+設為|named the group|created the group|left the group|added .+ to the group/i;
     function isSystemMessageText(content) { return SYSTEM_MSG_RE.test(content || ''); }
 
     let wordSegmenter = null, wordSegmenterTried = false;
@@ -2300,7 +2404,8 @@ ${transcript}
             if ([...w].length < 2) continue;
             if (/^\d+$/.test(w)) continue;
             if (w.includes('_')) continue;              // 帳號型 token（medical_chen 等）
-            if (/^[a-z0-9.]+$/.test(w) && /\d/.test(w)) continue;  // 帳號型（mh09、xxx2008）
+            if (/^[a-z0-9.]+$/.test(w) && /\d/.test(w)) continue;  // 帳號型（mh09、linlicang666）
+            if (/^[a-z]{9,}$/.test(w)) continue;  // 無底線長帳號型（tsaibingrong），真英文詞多半較短
             if (nameTokens.has(w)) continue;
             counts[w] = (counts[w] || 0) + 1;
             totals[w] = (totals[w] || 0) + 1;
@@ -2320,12 +2425,18 @@ ${transcript}
                           - Math.log((rest + 0.5) / (Math.max(restN - rest, 0) + 0.5));
             return [w, c, logOdds * Math.sqrt(c)];
           })
-          .filter(([, , score]) => score > 0)
-          .sort((a, b) => b[2] - a[2])
-          .slice(0, 5)
-          .map(([w, c]) => [w, c]);
-        let top = rank(n < 200 ? 2 : 3);
-        if (top.length < 3) top = rank(2);   // 訊息少的成員放寬門檻
+            .filter(([, , score]) => score > 0)
+            .sort((a, b) => b[2] - a[2]);
+        // 中文口頭禪配額：5 個裡至少 3 個中文（有的話），其餘英文補齊
+        const pick = (ranked) => {
+          const cjk = ranked.filter(([w]) => /[\u4e00-\u9fff]/.test(w));
+          const other = ranked.filter(([w]) => !/[\u4e00-\u9fff]/.test(w));
+          const chosen = [...cjk.slice(0, 3), ...other.slice(0, 2)];
+          for (const item of ranked) { if (chosen.length >= 5) break; if (!chosen.includes(item)) chosen.push(item); }
+          return chosen.slice(0, 5).map(([w, c]) => [w, c]);
+        };
+        let top = pick(rank(n < 200 ? 2 : 3));
+        if (top.length < 3) top = pick(rank(2));   // 訊息少的成員放寬門檻
         result[sender] = top;
       }
       return result;
@@ -2348,7 +2459,7 @@ ${transcript}
       if (!msgs.length) return;
 
       document.getElementById('roomStatsModalTitle').innerText = chatTitleOf(currentChatKey);
-      document.getElementById('roomStatsModalSub').innerText = `${msgs.length.toLocaleString()} 則紀錄 · ${formatDate(msgs[0].date).split(' ')[0]} ~ ${formatDate(msgs[msgs.length - 1].date).split(' ')[0]}`;
+      document.getElementById('roomStatsModalSub').innerText = `${realMsgs(msgs).length.toLocaleString()} 則訊息 · ${formatDate(msgs[0].date).split(' ')[0]} ~ ${formatDate(msgs[msgs.length - 1].date).split(' ')[0]}`;
 
       const senderCounts = {};
       const hours = Array(24).fill(0);
@@ -2366,7 +2477,7 @@ ${transcript}
 
       const senderTexts = {};  // 常用詞用：只收本人打的純文字（清理在 computeCatchphrases）
 
-      const humanMsgs = msgs.filter(m => m.sender && m.sender !== 'Meta AI');
+      const humanMsgs = msgs.filter(m => m.sender && m.sender !== 'Meta AI' && !m.system);
 
       for (let i = 0; i < humanMsgs.length - 1; i++) {
         const cur = humanMsgs[i];
@@ -2656,7 +2767,7 @@ ${transcript}
       if (!currentChatKey) return;
       const data = {
         chat_name: chatTitleOf(currentChatKey),
-        messages: (chatMap[currentChatKey] || []).map(m => ({
+        messages: visibleMsgs(chatMap[currentChatKey] || []).map(m => ({
           sender: m.sender, datetime: formatDate(m.date), content: messagePreview(m),
           ...(m.share ? { share: m.share } : {}),
           ...(m.reactions ? { reactions: m.reactions } : {}),
@@ -2804,20 +2915,20 @@ ${transcript}
       const senders = {};
       const hourly = Array(24).fill(0);
       msgs.forEach(m => {
-        if (m.sender === 'Meta AI') return;
+        if (m.sender === 'Meta AI' || m.system) return;
         senders[m.sender] = (senders[m.sender] || 0) + 1;
         hourly[m.date.getHours()]++;
       });
       const topSendersStr = Object.entries(senders).sort((a,b)=>b[1]-a[1]).map(([name, c]) => `${name}: ${c}則`).join('、');
       const peakHour = hourly.indexOf(Math.max(...hourly));
 
-      const sampleLogs = msgs.slice(-600).map(m => `[${formatDate(m.date)}] ${m.sender}: ${messagePreview(m)}`).join('\n');
+      const sampleLogs = realMsgs(msgs).slice(-600).map(m => `[${formatDate(m.date)}] ${m.sender}: ${messagePreview(m)}`).join('\n');
 
       const analysisPrompt = `
 你是一位 Instagram 對話資料分析專家。使用者正在查詢他與「${chatTitleOf(currentChatKey)}」的紀錄。
 【概況】：
 - 對話：${chatTitleOf(currentChatKey)}
-- 訊息總數：${msgs.length} 則
+- 訊息總數：${realMsgs(msgs).length} 則
 - 區間：${formatDate(msgs[0].date)} 至 ${formatDate(msgs[msgs.length - 1].date)}
 - 發言分佈：${topSendersStr}
 - 活躍時段：約為 ${peakHour} 點前後
@@ -3251,6 +3362,14 @@ ${recentDialog || '（這是新對話的第一句）'}
 
     function renderMessageCluster(group, container, appendMode = 'bottom') {
       if (!group.length) return;
+      if (group[0].system) {
+        const line = document.createElement('div');
+        line.className = 'w-full text-center text-[11px] text-slate-400 py-1';
+        line.innerText = systemMessageLabel(group[0]);
+        if (appendMode === 'top') container.insertBefore(line, container.firstChild);
+        else container.appendChild(line);
+        return;
+      }
       const first = group[0];
       const isMe = (first.sender === myIdentity || first.sender === '我');
       const isMetaAI = (first.sender === 'Meta AI');
@@ -3301,8 +3420,9 @@ ${recentDialog || '（這是新對話的第一句）'}
       const clusters = [];
       let current = [];
       list.forEach(m => {
+        if (m.systemMerged) return;
         if (!current.length) current.push(m);
-        else if (current[0].sender === m.sender) current.push(m);
+        else if (!m.system && !current[0].system && current[0].sender === m.sender) current.push(m);
         else {
           clusters.push(current);
           current = [m];
