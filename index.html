@@ -581,7 +581,7 @@
 
   <script>
     // 版本字串：每次改版更新，讓使用者能在設定裡確認是不是最新版
-    const APP_VERSION = 'v2026.12.26-3';
+    const APP_VERSION = 'v2026.12.26-5';
     document.getElementById('appVersion').innerText = APP_VERSION;
     // 強制更新：只清 Cache Storage + 繞過 HTTP 快取重新載入，不動 IndexedDB 對話/圖片資料
     document.getElementById('btnForceUpdate').addEventListener('click', async () => {
@@ -751,16 +751,30 @@
 
 
     // ==========================================
-    // 系統訊息（like/react/貼圖反應/塗鴉/群組管理等）：不是使用者打的訊息，
+    // 系統訊息（like/react/貼圖反應/塗鴉/群組管理/通話等）：不是使用者打的訊息，
     // 不當聊天泡泡、不算統計。真實匯出：liked 1,388、reacted 1,194、
-    // sticker 反應 55、doodle 33、quiet mode 44、主題/群組照 68、群組管理 129。
+    // sticker 反應 55、doodle 33、quiet mode 44、主題/群組照 68、群組管理 129、
+    // 通話模板 588（其中 294 帶 call_duration，時長保留在置中標籤）。
     // like/react 在資料層合併成目標訊息的 reaction chip（分頁載入也不漏）。
     // === SYSTEM MSG START ===
     function classifySystemMessage(msg) {
       if (!msg || typeof msg !== 'object') return null;
       if (msg.share || msg.photos?.length || msg.videos?.length ||
-          msg.audio_files?.length || msg.gifs?.length || msg.call_duration != null) return null;
+          msg.audio_files?.length || msg.gifs?.length) return null;
       const c = (msg.content || '').trim();
+      // 通話模板（嚴格錨定，避免誤殺含 call 字樣的真訊息）；
+      // call_duration 只出現在這類模板上，不再提前 return 擋住分類。
+      let cm;
+      if ((cm = c.match(/^(.+?)\s+(missed|started)\s+an?\s+(audio call|video chat)\.?$/i)))
+        return { kind: 'call', actor: cm[1].trim(), callAction: cm[2].toLowerCase(), callType: cm[3].toLowerCase() };
+      if ((cm = c.match(/^(audio call|video chat)\s+(started|ended)\.?$/i)))
+        return { kind: 'call', actor: msg.sender || '', callAction: cm[2].toLowerCase(), callType: cm[1].toLowerCase() };
+      if ((cm = c.match(/^(?:(.+?)\s+)?(started|missed)\s+a\s+(video\s+)?call\.?$/i)))
+        return { kind: 'call', actor: (cm[1] || msg.sender || '').trim(), callAction: cm[2].toLowerCase(), callType: cm[3] ? 'video chat' : 'audio call' };
+      if (/^(?:.+?\s+)?(?:ended the call|(?:call|chat) ended)\.?$/i.test(c))
+        return { kind: 'call', actor: msg.sender || '', callAction: 'ended', callType: '' };
+      if (msg.call_duration != null && !c)
+        return { kind: 'call', actor: msg.sender || '', callAction: 'ended', callType: '' };
       if (!c) return null;
       let m;
       if ((m = c.match(/^(?:(.+?)\s+)?liked a message\.?$/i)))
@@ -777,8 +791,6 @@
         return { kind: 'quiet', actor: msg.sender || '' };
       if (/changed the (theme|group photo)|created the group chat|added .+ to the group|left the group|set (your|their own|.+?) nickname|changed the group name|named the group|加入了群組|退出了群組|移除了.+|已將.+設為|更改了群組|建立了群組/i.test(c))
         return { kind: 'admin', actor: msg.sender || '' };
-      if (/started a (video )?call|ended the call|missed a (video )?call/i.test(c))
-        return { kind: 'call', actor: msg.sender || '' };
       return null;
     }
     function systemMessageLabel(m) {
@@ -789,6 +801,20 @@
         case 'sticker_reaction': return `🏷️ ${actor} 對一則訊息加了貼圖反應`;
         case 'doodle': return `🎨 ${actor} 傳送了塗鴉`;
         case 'quiet': return `🔕 ${actor} 開啟勿擾模式，未收到通知`;
+        case 'call': {
+          // 舊快取可能只有 system='call' 無 action/type，從 content 重新推導
+          let action = m.systemCallAction, type = m.systemCallType;
+          if (!action) {
+            const sys = classifySystemMessage({ content: m.content, sender: m.sender, call_duration: m.call_duration });
+            action = sys?.callAction; type = sys?.callType;
+          }
+          const kind = type === 'video chat' ? '視訊通話' : (type === 'audio call' ? '語音通話' : '通話');
+          const who = actor === 'You' ? '你' : actor;
+          const dur = (m.call_duration > 0) ? ` · ${formatCallDuration(m.call_duration)}` : '';
+          if (action === 'missed') return `📞 ${who} 未接${kind}${dur}`;
+          if (action === 'started') return `📞 ${who} 開始${kind}`;
+          return `📞 ${kind}結束${dur}`;
+        }
         default: return (m.content || '').replace(/\s*Update your app to view\.\s*Update\s*$/i, '').trim();
       }
     }
@@ -804,7 +830,7 @@
           const m = list[i];
           if (!m.system) {
             const sys = classifySystemMessage(m);
-            if (sys) { m.system = sys.kind; m.systemEmoji = sys.emoji || ''; m.systemActor = sys.actor || m.sender; m.systemToMine = !!sys.toMine; }
+            if (sys) { m.system = sys.kind; m.systemEmoji = sys.emoji || ''; m.systemActor = sys.actor || m.sender; m.systemToMine = !!sys.toMine; m.systemCallAction = sys.callAction || ''; m.systemCallType = sys.callType || ''; }
           }
           if (!m.system) continue;
           stats.system++;
@@ -2646,7 +2672,7 @@ ${transcript}
     // 清理（@tag/#hashtag/URL/系統訊息）-> Intl.Segmenter 中文斷詞
     // -> log-odds 相對特色排名（該成員 vs 其他成員，大家都講的詞自然排不上去）
     // ==========================================
-    const SYSTEM_MSG_RE = /傳送了\s*\d+\s*[個份]附件|liked a message|reacted .+ to (a|your) message|added a sticker|sent a doodle|update your app|wasn't notified|quiet mode|changed the (theme|group)|started a (video )?call|ended the call|missed a (video )?call|加入了群組|退出了群組|將.+加入|移除了.+|set (your|their own|.+?) nickname|已將.+設為|named the group|created the group|left the group|added .+ to the group/i;
+    const SYSTEM_MSG_RE = /傳送了\s*\d+\s*[個份]附件|liked a message|reacted .+ to (a|your) message|added a sticker|sent a doodle|update your app|wasn't notified|quiet mode|changed the (theme|group)|started a (video )?call|ended the call|missed a (video )?call|(?:^|\s)(?:missed|started|ended) an? (?:audio call|video chat)\b|^(?:audio call|video chat) (?:started|ended)\b|^(?:\S+ )?(?:call|chat) ended\.?$|加入了群組|退出了群組|將.+加入|移除了.+|set (your|their own|.+?) nickname|已將.+設為|named the group|created the group|left the group|added .+ to the group/i;
     function isSystemMessageText(content) { return SYSTEM_MSG_RE.test(content || ''); }
 
     const RE_CJK_CHAR = /^[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]$/;
@@ -2721,19 +2747,36 @@ ${transcript}
         const counts = {};
         let n = 0;
         for (const raw of texts) {
+          const msgSeen = {};
           const cleaned = raw
             .replace(/\(edited\)|（已編輯）/gi, ' ')
             .replace(/https?:\/\/\S+/gi, ' ')
             .replace(/[@＠][\w.]+/g, ' ')
+            // 裸帳號/識別字型 token（medical_chen、pt._.mh09）：斷詞器會切開，
+            // 切開後 medical 這種片段會漏進常用詞，必須在斷詞前整串移除
+            .replace(/\b[A-Za-z][\w]*(?:[._][\w]+)+\b/g, ' ')
             .replace(/#\S+/g, ' ');
-          for (let w of segmentFn(cleaned)) {
-            w = w.toLowerCase();
+          // 疊字合併（通用後處理）：jieba 把嗯嗯/嗨嗨切成單字，length<2 會全丟掉；
+          // 連續相同單一中文字合併成疊字 token 再計數，Intl 已切好的不受影響
+          const rawToks = segmentFn(cleaned).map(w => w.toLowerCase());
+          const toks = [];
+          for (let i = 0; i < rawToks.length; i++) {
+            if (RE_CJK_CHAR.test(rawToks[i]) && rawToks[i + 1] === rawToks[i]) {
+              toks.push(rawToks[i] + rawToks[i]);
+              while (rawToks[i + 1] === rawToks[i]) i++;
+            } else toks.push(rawToks[i]);
+          }
+          for (let w of toks) {
             if ([...w].length < 2) continue;
             if (/^\d+$/.test(w)) continue;
             if (w.includes('_')) continue;              // 帳號型 token（medical_chen 等）
             if (/^[a-z0-9.]+$/.test(w) && /\d/.test(w)) continue;  // 帳號型（mh09、linlicang666）
             if (/^[a-z]{9,}$/.test(w)) continue;  // 無底線長帳號型（tsaibingrong），真英文詞多半較短
             if (nameTokens.has(w)) continue;
+            // 每則訊息同一詞最多計 2 次（通用上限）：一篇長文/歌詞裡重複出現
+            // 的詞不該灌爆常用詞，口頭禪是跨很多則訊息重複才算
+            msgSeen[w] = (msgSeen[w] || 0) + 1;
+            if (msgSeen[w] > 2) continue;
             counts[w] = (counts[w] || 0) + 1;
             totals[w] = (totals[w] || 0) + 1;
             n++; grandTotal++;
