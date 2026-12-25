@@ -151,7 +151,7 @@
           <p class="text-xs text-slate-500 mt-1">兩種都可以：直接選匯出的 ZIP 檔（免解壓），或選解壓縮出來的根資料夾（不用再進去選 <code>inbox</code>）。也可以把 ZIP 或資料夾拖進來</p>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <button onclick="document.getElementById('zipInput').click()" class="bg-[#3797f0] hover:bg-[#1877f2] text-white py-3.5 px-2 rounded-2xl text-xs font-bold transition shadow-sm flex flex-col items-center gap-1">
+          <button id="btnPickZip" class="bg-[#3797f0] hover:bg-[#1877f2] text-white py-3.5 px-2 rounded-2xl text-xs font-bold transition shadow-sm flex flex-col items-center gap-1">
             <span class="material-symbols-outlined text-[22px]">folder_zip</span>
             選 ZIP 檔
             <span class="text-[10px] font-medium opacity-80">免解壓</span>
@@ -178,6 +178,7 @@
 
     <div id="mediaNotice" class="hidden absolute bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white text-xs rounded-2xl shadow-xl px-4 py-3 flex items-center gap-3 max-w-[92%]">
       <span id="mediaNoticeText">圖片尚未載入</span>
+      <button id="btnRestoreMedia" class="hidden bg-[#3797f0] hover:bg-[#1877f2] font-bold px-3 py-1.5 rounded-xl shrink-0">恢復圖片</button>
       <button id="btnSupplementMedia" class="bg-[#3797f0] hover:bg-[#1877f2] font-bold px-3 py-1.5 rounded-xl shrink-0">補選 ZIP</button>
       <button id="btnSupplementFolder" class="bg-[#3797f0] hover:bg-[#1877f2] font-bold px-3 py-1.5 rounded-xl shrink-0">補選資料夾</button>
       <button id="btnDismissMediaNotice" class="text-slate-300 hover:text-white shrink-0" title="關閉">✕</button>
@@ -185,7 +186,7 @@
       <input type="file" id="mediaZipInput" accept=".zip,application/zip" class="hidden">
     </div>
 
-    <div id="cacheStatus" class="hidden absolute top-3 right-3 z-40 bg-slate-900/85 text-white text-[10px] rounded-full px-3 py-1.5 shadow-lg pointer-events-none">快取儲存中…</div>
+    <div id="cacheStatus" class="hidden absolute top-3 right-3 z-40 bg-slate-900/85 text-white text-[10px] rounded-full px-3 py-1.5 shadow-lg">快取儲存中…</div>
 
     <!-- -------------------------------------------- -->
     <!-- 1. 首頁 -->
@@ -561,15 +562,40 @@
         <div class="pt-3 border-t border-slate-100 space-y-2">
           <label class="block font-bold text-slate-700">快取資料</label>
           <p id="cacheUsageText" class="text-slate-500 leading-relaxed">讀取中…</p>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700">
+            <input type="checkbox" id="chkStoreVideos" class="w-4 h-4 text-[#3797f0] rounded border-slate-300 focus:ring-0">
+            <span>也儲存影片與語音（約 676MB，預設關；關閉時看過才存圖片）</span>
+          </label>
+          <button id="btnRestoreMediaSettings" class="hidden w-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 py-2.5 rounded-xl font-bold transition">恢復圖片（已記住的 ZIP）</button>
           <button id="btnClearCache" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 py-2.5 rounded-xl font-bold transition">清除快取資料</button>
           <p id="cacheClearStatus" class="hidden text-slate-500"></p>
           <p class="text-[10px] text-slate-400 leading-relaxed">清除對話訊息、已存圖片與 AI 問答紀錄，回到上傳畫面；Gemini API Key 與本人身分設定會保留。</p>
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+          <span class="text-slate-500">版本 <span id="appVersion" class="font-mono font-bold text-slate-700">—</span></span>
+          <button id="btnForceUpdate" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-xl font-bold transition">強制更新</button>
         </div>
       </div>
     </div>
   </div>
 
   <script>
+    // 版本字串：每次改版更新，讓使用者能在設定裡確認是不是最新版
+    const APP_VERSION = 'v2026.12.26-3';
+    document.getElementById('appVersion').innerText = APP_VERSION;
+    // 強制更新：只清 Cache Storage + 繞過 HTTP 快取重新載入，不動 IndexedDB 對話/圖片資料
+    document.getElementById('btnForceUpdate').addEventListener('click', async () => {
+      try {
+        if (window.caches?.keys) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch {}
+      const url = new URL(location.href);
+      url.searchParams.set('_v', Date.now().toString());
+      location.replace(url.toString());
+    });
+
     // ==========================================
     // 分享/媒體分類器：用 URL API 解析 host + path 分段判斷，
     // 不用 regex 猜網址類型（regex 只用來從文字裡抽出網址）。
@@ -862,6 +888,11 @@
     let mediaCacheKeys = new Set();          // IndexedDB 裡已存 Blob 的 uri
     let mediaCacheIncomplete = false;        // Blob 存不下（配額）時提示補選資料夾
     let zipSourceFile = null;                // 本次選取的 ZIP File（媒體按需解出）
+    let zipFileHandle = null;                // FileSystemFileHandle（存 IndexedDB，重載一鍵恢復）
+    let zipHandleName = '';                  // 已記住的 ZIP 檔名（設定顯示用）
+    let mediaNoticeDismissed = false;        // 使用者按 X 後記住，不再每次重載都跳
+    let bulkPersist = null;                  // 背景全存照片狀態 {done,total,running,failed}
+    let bulkPersistCancel = false;
     let zipMediaByBasename = {};             // ZIP entry 索引：檔名 -> entries
     const zipMediaInflight = new Map();      // uri -> Promise，避免重複解同一張
     const ZIP_MEDIA_URL_CAP = 80;            // 已解媒體 object URL 上限（LRU 淘汰）
@@ -1178,13 +1209,74 @@
       return uris;
     }
 
-    // 不再上傳當下整批存 313MB 照片（平板災難）：只把「實際看過」的圖片
+    function referencedMediaUris(includeVideo) {
+      const fields = includeVideo ? ['photos', 'gifs', 'videos', 'audio_files'] : ['photos', 'gifs'];
+      const uris = new Set();
+      for (const m of allMessages) {
+        for (const field of fields) {
+          for (const it of (m[field] || [])) {
+            if (it.uri && !/^https?:\/\//i.test(it.uri)) uris.add(it.uri);
+          }
+        }
+      }
+      return uris;
+    }
+    function storeVideosEnabled() {
+      return localStorage.getItem('IG_STUDIO_STORE_VIDEOS') === '1';
+    }
+
+    // === MEDIA PERSIST PLAN START ===
+    // items: [{uri, size|null, resolvable}]；stored: 已存 uri 的 Set；
+    // quotaAvailable: 可用 bytes（null = 未知，先試存、失敗再降級）
+    function planMediaPersist(items, stored, quotaAvailable) {
+      const queue = [];
+      let already = 0, unresolvable = 0, estimatedBytes = 0;
+      for (const it of items) {
+        if (stored.has(it.uri)) { already++; continue; }
+        if (!it.resolvable) { unresolvable++; continue; }
+        queue.push(it);
+        estimatedBytes += it.size || 0;
+      }
+      const fitsQuota = quotaAvailable == null ? null : estimatedBytes <= quotaAvailable;
+      return { queue, already, unresolvable, estimatedBytes, fitsQuota };
+    }
+    // 提示條決策：缺圖才出現；存檔中不跳補選；有 handle 先給一鍵恢復；
+    // 使用者按 X 記住後不再跳（設定裡仍可恢復）。
+    function decideMediaNotice({ missing, dismissed, hasHandle, persistRunning }) {
+      if (!missing) return 'hidden';
+      if (persistRunning) return 'storing';
+      if (dismissed) return 'hidden';
+      if (hasHandle) return 'restore';
+      return 'supplement';
+    }
+    // handle 權限：已授權直接用；prompt 才 requestPermission（需使用者手勢）；
+    // 被拒/失效/不支援一律回 false，呼叫端降級補選。
+    async function resolveHandlePermission(handle, interactive) {
+      if (!handle) return false;
+      try {
+        if (handle.queryPermission) {
+          const q = await handle.queryPermission({ mode: 'read' });
+          if (q === 'granted') return true;
+          if (q === 'denied') return false;
+        }
+        if (!interactive) return false;
+        if (handle.requestPermission) {
+          return (await handle.requestPermission({ mode: 'read' })) === 'granted';
+        }
+        return true;  // 舊實作沒有權限 API，getFile 失敗時呼叫端再降級
+      } catch { return false; }
+    }
+    // === MEDIA PERSIST PLAN END ===
+
+    // 看過的圖片背景低優先存（ZIP handle 模式的主要補充）；資料夾/無 handle
+    // 模式另有下方背景全存，不再只靠看過才存。
     // 在背景低優先分批存入 IndexedDB，可中斷、失敗不影響使用。
     const persistQueue = [];
     let persistRunning = false;
     function queuePersistMediaBlob(uri, blob) {
       if (!uri || !blob || mediaCacheKeys.has(uri)) return;
-      if (!/\.(jpe?g|png|gif|webp)$/i.test(uri) && !(blob.type || '').startsWith('image/')) return;
+      const isImage = /\.(jpe?g|png|gif|webp)$/i.test(uri) || (blob.type || '').startsWith('image/');
+      if (!isImage && !storeVideosEnabled()) return;  // 影片/語音預設不存（約 676MB）
       persistQueue.push([uri, blob]);
       if (!persistRunning) runPersistQueue();
     }
@@ -1205,22 +1297,159 @@
       const uris = referencedImageUris();
       let ok = 0;
       for (const uri of uris) {
-        if (mediaCacheKeys.has(uri) || findMediaFile(uri) || findZipMediaEntry(uri)) ok++;
+        if (mediaCacheKeys.has(uri) || findMediaFile(uri) || (zipSourceFile && findZipMediaEntry(uri))) ok++;
       }
       return { ok, total: uris.size };
+    }
+
+    // 背景分批把全部照片/GIF（開關開時含影片/語音）存進 IndexedDB：
+    // 資料夾來源或 ZIP 無 handle 時用，存完重載直接顯示、不跳提示條。
+    // 已存過的跳過（斷點續存）；配額不足或寫入失敗降級說明，不卡死。
+    async function persistAllReferencedMedia() {
+      if (bulkPersist?.running || !allMessages.length) return;
+      const gen = cacheGeneration;
+      const uris = referencedMediaUris(storeVideosEnabled());
+      const items = [...uris].map(uri => {
+        const file = findMediaFile(uri);
+        const entry = !file && zipSourceFile ? findZipMediaEntry(uri) : null;
+        return { uri, size: file ? file.size : (entry ? entry.size : null),
+                 resolvable: !!(file || entry), file, entry };
+      });
+      let quotaAvailable = null;
+      try {
+        if (navigator.storage?.estimate) {
+          const { usage, quota } = await navigator.storage.estimate();
+          if (quota != null && usage != null) quotaAvailable = Math.max(quota - usage, 0);
+        }
+      } catch {}
+      const plan = planMediaPersist(items, mediaCacheKeys, quotaAvailable);
+      if (!plan.queue.length) { updateMediaNotice(); return; }
+      bulkPersist = { done: plan.already, total: plan.already + plan.queue.length,
+                      running: true, failed: false };
+      bulkPersistCancel = false;
+      updateMediaNotice();
+      let batch = [], batchBytes = 0, storedBytes = 0;
+      const byteBudget = quotaAvailable == null ? Infinity : quotaAvailable * 0.95;
+      const flush = async () => {
+        if (!batch.length) return true;
+        const ok = await dbPutMediaBatch(batch).catch(() => false);
+        if (ok) for (const [uri] of batch) mediaCacheKeys.add(uri);
+        batch = []; batchBytes = 0;
+        return ok;
+      };
+      for (const it of plan.queue) {
+        if (gen !== cacheGeneration || bulkPersistCancel) break;
+        try {
+          const blob = it.file || await extractZipEntryBlob(zipSourceFile, it.entry);
+          batch.push([it.uri, blob]);
+          batchBytes += blob.size || 0;
+        } catch { /* 單檔解不出跳過，不中斷整批 */ }
+        bulkPersist.done++;
+        storedBytes += it.size || 0;
+        if (storedBytes > byteBudget) { bulkPersist.failed = true; break; }
+        if (batch.length >= 20 || batchBytes >= 8 * 1048576) {
+          if (!await flush()) { bulkPersist.failed = true; break; }
+          setCacheStatus(`圖片儲存中 ${bulkPersist.done.toLocaleString()} / ${bulkPersist.total.toLocaleString()}（點此停止）`);
+          await new Promise(r => setTimeout(r, 50));  // 讓出主執行緒
+        }
+      }
+      if (gen === cacheGeneration && !bulkPersistCancel) {
+        if (!await flush()) bulkPersist.failed = true;
+      }
+      const wasCancelled = bulkPersistCancel || gen !== cacheGeneration;
+      bulkPersist.running = false;
+      if (gen === cacheGeneration) {
+        if (bulkPersist.failed) {
+          mediaCacheIncomplete = true;
+          setCacheStatus('儲存空間不足，圖片未全部存入；補選 ZIP 或資料夾仍可顯示');
+          setTimeout(() => setCacheStatus(''), 6000);
+        } else if (!wasCancelled) {
+          setCacheStatus(`圖片已儲存 ${bulkPersist.done.toLocaleString()} / ${bulkPersist.total.toLocaleString()}`);
+          setTimeout(() => setCacheStatus(''), 3000);
+        } else setCacheStatus('');
+        updateMediaNotice();
+        if (currentChatKey) switchMode(currentMode, true);
+      }
     }
 
     function updateMediaNotice() {
       const notice = document.getElementById('mediaNotice');
       if (!notice || !allMessages.length) return;
       const { ok, total } = countDisplayableImages();
-      if (total && ok < total) {
-        document.getElementById('mediaNoticeText').innerText =
-          `有 ${(total - ok).toLocaleString()} 張圖片尚未載入，補選匯出 ZIP 或資料夾即可顯示（不用重新解析）`;
-        notice.classList.remove('hidden');
+      const mode = decideMediaNotice({
+        missing: total - ok,
+        dismissed: mediaNoticeDismissed,
+        hasHandle: !!zipFileHandle && !zipSourceFile,
+        persistRunning: !!bulkPersist?.running
+      });
+      if (mode === 'hidden' || mode === 'storing') { notice.classList.add('hidden'); return; }
+      const text = document.getElementById('mediaNoticeText');
+      const btnRestore = document.getElementById('btnRestoreMedia');
+      if (mode === 'restore') {
+        text.innerText = `有 ${(total - ok).toLocaleString()} 張圖片尚未載入，點「恢復圖片」授權讀取已記住的 ZIP 即可顯示（不用重新選檔）`;
+        btnRestore.classList.remove('hidden');
       } else {
-        notice.classList.add('hidden');
+        text.innerText = `有 ${(total - ok).toLocaleString()} 張圖片尚未載入，補選匯出 ZIP 或資料夾即可顯示（不用重新解析）`;
+        btnRestore.classList.add('hidden');
       }
+      notice.classList.remove('hidden');
+    }
+
+    // ZIP handle：存進 IndexedDB（archive store 的 zipHandle key，清除快取一起清）
+    async function saveZipHandle(handle) {
+      zipFileHandle = handle || null;
+      zipHandleName = handle?.name || '';
+      if (!handle) return;
+      try { await dbPut("archive", "zipHandle", handle); }
+      catch (e) { console.warn('ZIP handle 存不起來，改走背景全存', e); zipFileHandle = null; }
+    }
+    async function loadZipHandle() {
+      try {
+        const h = await dbGet("archive", "zipHandle");
+        if (h && typeof h.getFile === 'function') { zipFileHandle = h; zipHandleName = h.name || ''; }
+      } catch {}
+      return zipFileHandle;
+    }
+    // 一鍵恢復：授權通過後重建 zip entry 索引，圖片即顯示；失敗降級補選
+    async function restoreMediaFromHandle(interactive) {
+      if (!zipFileHandle) return false;
+      if (!await resolveHandlePermission(zipFileHandle, interactive)) return false;
+      try {
+        const file = await zipFileHandle.getFile();
+        const entries = await parseZipIndex(file);
+        zipSourceFile = file;
+        indexZipMediaEntries(entries);
+        mediaNoticeDismissed = false;
+        localStorage.removeItem('IG_STUDIO_MEDIA_NOTICE_DISMISSED');
+        updateMediaNotice();
+        if (currentChatKey) switchMode(currentMode, true);
+        return true;
+      } catch (e) {
+        console.warn('ZIP handle 恢復失敗，降級補選', e);
+        zipFileHandle = null;  // handle 失效：提示條改補選模式
+        updateMediaNotice();
+        return false;
+      }
+    }
+    // 選 ZIP：優先 File System Access（拿到 handle 記住），不支援 fallback 一般 input
+    async function pickZipFile(onPicked) {
+      if (window.showOpenFilePicker) {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            types: [{ description: 'Instagram 匯出 ZIP', accept: { 'application/zip': ['.zip'] } }],
+            multiple: false
+          });
+          const file = await handle.getFile();
+          onPicked(file, handle);
+          return;
+        } catch (e) {
+          if (e?.name === 'AbortError') return;  // 使用者取消
+          console.warn('showOpenFilePicker 失敗，改用一般選檔', e);
+        }
+      }
+      const input = document.getElementById('zipInput');
+      input.onchange = () => { const f = input.files[0]; if (f) onPicked(f, null); };
+      input.click();
     }
 
     function getCurrentTimeContext() {
@@ -1318,11 +1547,22 @@
         document.getElementById('cfgApiKey').value = localStorage.getItem('GEMINI_API_KEY');
       }
       myIdentity = localStorage.getItem('IG_STUDIO_MY_IDENTITY') || '';
+      mediaNoticeDismissed = localStorage.getItem('IG_STUDIO_MEDIA_NOTICE_DISMISSED') === '1';
+      document.getElementById('chkStoreVideos').checked = storeVideosEnabled();
 
       try {
         mediaCacheKeys = new Set(await dbGetAllKeys("media").catch(() => []));
+        await loadZipHandle();
         const cached = await dbGet("archive", "data");
-        if (loadArchive(cached)) activateStudio();
+        if (loadArchive(cached)) {
+          activateStudio();
+          // 已授權過的 ZIP handle 直接自動恢復（不用點）；需授權的顯示一鍵恢復提示條
+          const imgCount = countDisplayableImages();
+          if (zipFileHandle && imgCount.ok < imgCount.total) {
+            const restored = await restoreMediaFromHandle(false);
+            if (!restored) updateMediaNotice();
+          }
+        }
       } catch (err) {
         console.log("快取載入：", err);
       }
@@ -1403,11 +1643,15 @@
     async function refreshCacheUsage() {
       const el = document.getElementById('cacheUsageText');
       if (!el) return;
+      const imgTotal = referencedImageUris().size;
+      const imgStored = [...referencedImageUris()].filter(u => mediaCacheKeys.has(u)).length;
       const parts = [
         `訊息 ${allMessages.length.toLocaleString()} 則`,
         `對話 ${Object.keys(chatMap).length.toLocaleString()} 個`,
-        `已存圖片 ${mediaCacheKeys.size.toLocaleString()} 張`
+        `已存圖片 ${imgStored.toLocaleString()} / ${imgTotal.toLocaleString()} 張`
       ];
+      if (zipFileHandle) parts.push(`已記住 ZIP：${zipHandleName || '匯出檔'}（重載可一鍵恢復圖片）`);
+      document.getElementById('btnRestoreMediaSettings').classList.toggle('hidden', !zipFileHandle || !!zipSourceFile);
       try {
         if (navigator.storage?.estimate) {
           const { usage, quota } = await navigator.storage.estimate();
@@ -1459,6 +1703,12 @@
       mediaByBasename = {};
       zipMediaByBasename = {};
       zipSourceFile = null;
+      zipFileHandle = null;
+      zipHandleName = '';
+      bulkPersist = null;
+      bulkPersistCancel = true;
+      mediaNoticeDismissed = false;
+      localStorage.removeItem('IG_STUDIO_MEDIA_NOTICE_DISMISSED');
       mediaCacheKeys = new Set();
       mediaCacheIncomplete = false;
       currentChatKey = '';
@@ -1490,7 +1740,7 @@
     document.getElementById('btnClearCache').addEventListener('click', async (e) => {
       const ok = confirm(
         '確定清除快取資料？\n\n' +
-        '會清除：對話訊息、已存圖片、AI 問答與模擬紀錄，並回到上傳畫面。\n' +
+        '會清除：對話訊息、已存圖片、已記住的 ZIP 檔案授權、AI 問答與模擬紀錄，並回到上傳畫面。\n' +
         '會保留：Gemini API Key、本人身分設定。\n\n' +
         '清除後需要重新選 ZIP 或資料夾載入。');
       if (!ok) return;
@@ -1519,31 +1769,57 @@
       document.getElementById('uploadOverlay').classList.remove('hidden');
     });
 
-    // 補選資料夾只補媒體對應，不重新解析訊息（快取重載/Blob 超配額時用）
-    document.getElementById('btnSupplementMedia').addEventListener('click', () =>
-      document.getElementById('mediaZipInput').click());
-    document.getElementById('btnSupplementFolder').addEventListener('click', () =>
-      document.getElementById('mediaFolderInput').click());
-    document.getElementById('mediaZipInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+    // 補選只補媒體對應，不重新解析訊息（快取重載/Blob 超配額時用）；
+    // 補選後背景全存照片，下次重載不用再補。ZIP 優先拿 handle 記住。
+    async function supplementZip(file, handle) {
       try {
-        // 補選 ZIP 只建 entry 索引，不重新解析訊息
         const entries = await parseZipIndex(file);
         zipSourceFile = file;
         indexZipMediaEntries(entries);
+        if (handle) await saveZipHandle(handle);
       } catch (err) { console.error(err); alert('ZIP 讀取失敗：' + err.message); return; }
+      mediaNoticeDismissed = false;
+      localStorage.removeItem('IG_STUDIO_MEDIA_NOTICE_DISMISSED');
       updateMediaNotice();
       if (currentChatKey) switchMode(currentMode, true);
+      if (!zipFileHandle) persistAllReferencedMedia();  // 無 handle：存進快取免下次補選
+    }
+    document.getElementById('btnSupplementMedia').addEventListener('click', () =>
+      pickZipFile((file, handle) => supplementZip(file, handle)));
+    document.getElementById('btnSupplementFolder').addEventListener('click', () =>
+      document.getElementById('mediaFolderInput').click());
+    document.getElementById('btnRestoreMedia').addEventListener('click', async () => {
+      const ok = await restoreMediaFromHandle(true);
+      if (!ok) updateMediaNotice();  // 被拒/失效：降級補選提示
     });
-    document.getElementById('btnDismissMediaNotice').addEventListener('click', () =>
-      document.getElementById('mediaNotice').classList.add('hidden'));
+    document.getElementById('btnRestoreMediaSettings').addEventListener('click', async () => {
+      const ok = await restoreMediaFromHandle(true);
+      if (ok) document.getElementById('settingsModal').classList.add('hidden');
+      else { alert('無法恢復（授權被拒或檔案已移動），請補選 ZIP 或資料夾。'); refreshCacheUsage(); }
+    });
+    document.getElementById('btnDismissMediaNotice').addEventListener('click', () => {
+      mediaNoticeDismissed = true;  // 記住選擇，不再每次重載都跳（設定裡仍可恢復）
+      localStorage.setItem('IG_STUDIO_MEDIA_NOTICE_DISMISSED', '1');
+      document.getElementById('mediaNotice').classList.add('hidden');
+    });
     document.getElementById('mediaFolderInput').addEventListener('change', async (e) => {
       const allFiles = Array.from(e.target.files);
       if (!allFiles.length) return;
       indexMediaFiles(allFiles);
+      mediaNoticeDismissed = false;
+      localStorage.removeItem('IG_STUDIO_MEDIA_NOTICE_DISMISSED');
       updateMediaNotice();
       if (currentChatKey) switchMode(currentMode, true);  // 重繪目前聊天室讓圖片出現
+      persistAllReferencedMedia();  // 背景全存，下次重載直接顯示
+    });
+    document.getElementById('chkStoreVideos').addEventListener('change', (e) => {
+      localStorage.setItem('IG_STUDIO_STORE_VIDEOS', e.target.checked ? '1' : '0');
+      if (e.target.checked && (zipSourceFile || Object.keys(mediaByBasename).length)) {
+        persistAllReferencedMedia();  // 有來源就開始存影片/語音
+      }
+    });
+    document.getElementById('cacheStatus').addEventListener('click', () => {
+      if (bulkPersist?.running) { bulkPersistCancel = true; setCacheStatus('正在停止圖片儲存…'); }
     });
 
     // IG 匯出常見 latin1 mojibake（UTF-8 位元組被當 latin1 字元）。
@@ -1802,7 +2078,7 @@
       });
     }
 
-    async function finishLoad(result, zipFile) {
+    async function finishLoad(result, zipFile, zipHandle = null) {
       setProgress('整理訊息', 98, `共 ${result.messages.length.toLocaleString()} 則訊息、${Object.keys(result.chatMeta).length} 個對話`, true);
       allMessages = result.messages;
       chatMeta = result.chatMeta;
@@ -1817,15 +2093,23 @@
       setProgress('完成', 100, '載入完成', true);
       activateStudio();              // 先進主畫面
       saveArchiveInBackground();     // 快取背景存，不擋畫面
+      // 圖片持久化策略：ZIP 有 handle 就記住（重載一鍵恢復、不複製 1GB）；
+      // 資料夾來源或 ZIP 無 handle，背景分批全存照片/GIF（斷點續存）。
+      if (zipFile && zipHandle) {
+        await saveZipHandle(zipHandle);
+        if (!zipFileHandle) persistAllReferencedMedia();  // handle 存不起來才全存
+      } else {
+        persistAllReferencedMedia();
+      }
     }
 
-    async function processZipFile(file) {
+    async function processZipFile(file, handle = null) {
       showLoader();
       setProgress('讀取 ZIP 索引', 1, `${file.name}（${(file.size / 1048576).toFixed(0)} MB）`, true);
       try {
         const result = await runParseWorker({ mode: 'zip', file });
         if (!result.messages.length) throw new Error('ZIP 裡找不到 message_*.json，請確認是 Instagram 匯出檔');
-        await finishLoad(result, file);
+        await finishLoad(result, file, handle);
       } catch (err) {
         console.error(err);
         setProgress('載入失敗', 0, err.message, true);
@@ -1862,10 +2146,8 @@
       }
     });
 
-    document.getElementById('zipInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (file) processZipFile(file);
-    });
+    document.getElementById('btnPickZip').addEventListener('click', () =>
+      pickZipFile((file, handle) => processZipFile(file, handle)));
 
     // 拖放 ZIP（整個上傳區；拖入時高亮）
     const dropZone = document.getElementById('dropZone');
@@ -1904,7 +2186,17 @@
     }
     dropZone.addEventListener('drop', async (e) => {
       const zip = Array.from(e.dataTransfer.files).find(f => /\.zip$/i.test(f.name));
-      if (zip) { processZipFile(zip); return; }
+      if (zip) {
+        let handle = null;
+        try {
+          const item = Array.from(e.dataTransfer.items || [])
+            .find(it => it.kind === 'file' && it.getAsFileSystemHandle);
+          const h = item ? await item.getAsFileSystemHandle() : null;
+          if (h?.kind === 'file' && /\.zip$/i.test(h.name)) handle = h;
+        } catch {}
+        processZipFile(zip, handle);
+        return;
+      }
       const allFiles = await collectDroppedFiles(e.dataTransfer);
       const files = allFiles.filter(f => /message_\d+\.json$/i.test(f.name));
       if (files.length) processFiles(files, allFiles);
@@ -2357,31 +2649,66 @@ ${transcript}
     const SYSTEM_MSG_RE = /傳送了\s*\d+\s*[個份]附件|liked a message|reacted .+ to (a|your) message|added a sticker|sent a doodle|update your app|wasn't notified|quiet mode|changed the (theme|group)|started a (video )?call|ended the call|missed a (video )?call|加入了群組|退出了群組|將.+加入|移除了.+|set (your|their own|.+?) nickname|已將.+設為|named the group|created the group|left the group|added .+ to the group/i;
     function isSystemMessageText(content) { return SYSTEM_MSG_RE.test(content || ''); }
 
-    let wordSegmenter = null, wordSegmenterTried = false;
-    function segmentWords(text) {
+    const RE_CJK_CHAR = /^[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]$/;
+    let wordSegmenter = null, wordSegmenterTried = false, wordSegmenterCjkBroken = false;
+    function ensureSegmenterProbe() {
       if (!wordSegmenterTried) {
         wordSegmenterTried = true;
         try { wordSegmenter = new Intl.Segmenter('zh-Hant', { granularity: 'word' }); }
         catch { wordSegmenter = null; }
+        if (wordSegmenter) {
+          // 部分 Android Chrome 缺中文詞典資料：Segmenter 存在，但中文全被切成單字，
+          // 之後 length<2 過濾會把中文詞全丟掉、常用詞只剩英文。用探針句偵測一次。
+          let cjkTotal = 0, cjkSingle = 0;
+          for (const seg of wordSegmenter.segment('謝謝你的幫忙我們明天學校見')) {
+            if (!seg.isWordLike || !/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/.test(seg.segment)) continue;
+            cjkTotal++;
+            if (RE_CJK_CHAR.test(seg.segment)) cjkSingle++;
+          }
+          wordSegmenterCjkBroken = cjkTotal >= 4 && cjkSingle / cjkTotal >= 0.9;
+        }
       }
-      if (wordSegmenter) {
+      return wordSegmenterCjkBroken || !wordSegmenter;
+    }
+
+    // jieba-wasm 懶載入：只有 Segmenter 缺中文詞典（平板）才載，桌面正常斷詞不增加負擔。
+    // jsdelivr 實測：jieba-wasm@2.4.0 pkg/web，js 約 14KB、wasm 4.02MB（brotli 傳輸約 2.59MB）。
+    const JIEBA_CDN_URL = 'https://cdn.jsdelivr.net/npm/jieba-wasm@2.4.0/pkg/web/jieba_rs_wasm.js';
+    let jiebaSegmentFn = null, jiebaLoadPromise = null, jiebaLoadFailed = false;
+    function loadJiebaSegmenter() {
+      if (jiebaSegmentFn) return Promise.resolve(jiebaSegmentFn);
+      if (jiebaLoadFailed) return Promise.resolve(null);
+      if (!jiebaLoadPromise) {
+        jiebaLoadPromise = import(/* @vite-ignore */ JIEBA_CDN_URL)
+          .then(async (mod) => {
+            await mod.default();  // init，wasm 路徑由 import.meta.url 相對解析（同 CDN 目錄）
+            jiebaSegmentFn = (text) => mod.cut(text, true)
+              .filter(w => /[\p{L}\p{N}]/u.test(w));
+            return jiebaSegmentFn;
+          })
+          .catch(() => { jiebaLoadFailed = true; return null; });  // 失敗顯示無法載入提示，不退回二字組
+      }
+      return jiebaLoadPromise;
+    }
+
+    function segmentWords(text) {
+      ensureSegmenterProbe();
+      if (wordSegmenter && !wordSegmenterCjkBroken) {
         const out = [];
         for (const seg of wordSegmenter.segment(text)) if (seg.isWordLike) out.push(seg.segment);
         return out;
       }
-      // Fallback（舊瀏覽器無 Segmenter）：英文/數字詞 + 中文二字組，一樣不靠黑名單
+      // Segmenter 缺中文詞典或不存在：中文斷詞交給 jieba（見分析流程的載入佔位），
+      // 這裡只回英文/數字詞，絕不用二字組湊中文詞。
       const out = [];
       for (const tok of text.split(/[^\p{L}\p{N}]+/u)) {
         if (!tok) continue;
-        if (/^[\u4e00-\u9fff]+$/.test(tok)) {
-          if (tok.length === 1) out.push(tok);
-          else for (let i = 0; i < tok.length - 1; i++) out.push(tok.slice(i, i + 2));
-        } else out.push(tok);
+        for (const part of tok.match(/[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+/g) || []) out.push(part);
       }
       return out;
     }
 
-    function computeCatchphrases(senderTexts, participants) {
+    function computeCatchphrases(senderTexts, participants, segmentFn = segmentWords) {
       // 成員姓名/帳號衍生集合：tag 到的人名不算常用詞
       const nameTokens = new Set();
       for (const name of [...participants, ...Object.keys(senderTexts)]) {
@@ -2399,7 +2726,7 @@ ${transcript}
             .replace(/https?:\/\/\S+/gi, ' ')
             .replace(/[@＠][\w.]+/g, ' ')
             .replace(/#\S+/g, ' ');
-          for (let w of segmentWords(cleaned)) {
+          for (let w of segmentFn(cleaned)) {
             w = w.toLowerCase();
             if ([...w].length < 2) continue;
             if (/^\d+$/.test(w)) continue;
@@ -2444,11 +2771,11 @@ ${transcript}
 
     // 同一聊天室重開分析不重算斷詞（以訊息數+最後時間當版本）
     const catchphraseCache = new Map();
-    function computeCatchphrasesCached(chatKey, msgs, senderTexts, participants) {
-      const version = `${chatKey}|${msgs.length}|${msgs[msgs.length - 1]?.timestamp_ms || 0}`;
+    function computeCatchphrasesCached(chatKey, msgs, senderTexts, participants, segmentFn = segmentWords, segmentKind = 'intl') {
+      const version = `${chatKey}|${msgs.length}|${msgs[msgs.length - 1]?.timestamp_ms || 0}|${segmentKind}`;
       if (!catchphraseCache.has(version)) {
         if (catchphraseCache.size > 20) catchphraseCache.clear();
-        catchphraseCache.set(version, computeCatchphrases(senderTexts, participants));
+        catchphraseCache.set(version, computeCatchphrases(senderTexts, participants, segmentFn));
       }
       return catchphraseCache.get(version);
     }
@@ -2618,9 +2945,31 @@ ${transcript}
       });
 
       renderHeatmap(dailyHeatmapMap);
-      const senderWords = computeCatchphrasesCached(currentChatKey, msgs, senderTexts,
-        chatMeta[currentChatKey]?.participants || []);
-      renderPersonas(labels, senderEmojis, senderWords, icebreakerCounts, stopperCounts, senderMediaStats);
+      const participants = chatMeta[currentChatKey]?.participants || [];
+      const segBroken = ensureSegmenterProbe();
+      if (jiebaSegmentFn || !segBroken) {
+        const kind = jiebaSegmentFn ? 'jieba' : 'intl';
+        const senderWords = computeCatchphrasesCached(currentChatKey, msgs, senderTexts, participants,
+          jiebaSegmentFn || segmentWords, kind);
+        renderPersonas(labels, senderEmojis, senderWords, icebreakerCounts, stopperCounts, senderMediaStats);
+      } else if (jiebaLoadFailed) {
+        // jieba 載入失敗：不顯示英文-only 的誤導結果，也不退回二字組
+        renderPersonas(labels, senderEmojis, {}, icebreakerCounts, stopperCounts, senderMediaStats, 'failed');
+      } else {
+        // 缺中文詞典：先顯示載入佔位，jieba 載完（約 2.6MB）直接顯示 jieba 結果
+        renderPersonas(labels, senderEmojis, {}, icebreakerCounts, stopperCounts, senderMediaStats, 'loading');
+        const chatKeyAtOpen = currentChatKey;
+        loadJiebaSegmenter().then((fn) => {
+          if (currentChatKey !== chatKeyAtOpen) return;
+          if (document.getElementById('roomStatsModal').classList.contains('hidden')) return;
+          if (!fn) {
+            renderPersonas(labels, senderEmojis, {}, icebreakerCounts, stopperCounts, senderMediaStats, 'failed');
+            return;
+          }
+          const jiebaWords = computeCatchphrasesCached(chatKeyAtOpen, msgs, senderTexts, participants, fn, 'jieba');
+          renderPersonas(labels, senderEmojis, jiebaWords, icebreakerCounts, stopperCounts, senderMediaStats);
+        });
+      }
 
       const ctxTime = document.getElementById('roomTimeChart').getContext('2d');
       if (chartInstances.roomTime) chartInstances.roomTime.destroy();
@@ -2701,7 +3050,7 @@ ${transcript}
     }
 
     // 渲染各成員卡片 (含 3 大類別明細)
-    function renderPersonas(sortedSenders, emojisMap, wordsMap, iceMap, stopMap, mediaMap) {
+    function renderPersonas(sortedSenders, emojisMap, wordsMap, iceMap, stopMap, mediaMap, wordsState = 'ready') {
       const box = document.getElementById('roomPersonaContainer');
       box.innerHTML = '';
 
@@ -2755,7 +3104,7 @@ ${transcript}
 
             <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-100">
               <span class="text-[10px] font-bold text-slate-400">常用詞</span>
-              <span class="text-xs font-semibold text-slate-700">${topWords.length ? topWords.map(x => `#${escapeHtml(x[0])}`).join(' ') : '<span class="text-[10px] text-slate-400">-</span>'}</span>
+              <span class="text-xs font-semibold text-slate-700">${wordsState === 'loading' ? '<span class="text-[10px] text-slate-400">中文斷詞載入中…</span>' : wordsState === 'failed' ? '<span class="text-[10px] text-slate-400">無法載入中文斷詞</span>' : topWords.length ? topWords.map(x => `#${escapeHtml(x[0])}`).join(' ') : '<span class="text-[10px] text-slate-400">-</span>'}</span>
             </div>
           </div>
         `;
