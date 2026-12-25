@@ -142,31 +142,50 @@
     <div id="uploadOverlay" class="absolute inset-0 bg-[#fafafa] z-40 flex items-center justify-center p-4">
       <div class="bg-white border border-[#e5e7eb] rounded-3xl p-8 max-w-md w-full text-center space-y-5 shadow-sm" id="dropZone">
         <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden">
+        <input type="file" id="zipInput" accept=".zip,application/zip" class="hidden">
         <div class="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center mx-auto text-[#3797f0]">
           <span class="material-symbols-outlined text-[36px]">folder_zip</span>
         </div>
         <div>
           <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">載入對話資料</h2>
-          <p class="text-xs text-slate-500 mt-1">選取整個匯出資料夾（或 <code>messages</code>／<code>inbox</code>）開始；選整個資料夾才能顯示照片、影片與語音</p>
+          <p class="text-xs text-slate-500 mt-1">兩種都可以：直接選匯出的 ZIP 檔（免解壓），或選解壓縮出來的根資料夾（不用再進去選 <code>inbox</code>）。也可以把 ZIP 或資料夾拖進來</p>
         </div>
-        <button onclick="document.getElementById('folderInput').click()" class="w-full bg-[#3797f0] hover:bg-[#1877f2] text-white py-3 rounded-2xl text-xs font-bold transition shadow-sm">
-          選取匯出資料夾
-        </button>
-        <div id="loaderBox" class="hidden space-y-2 pt-2">
-          <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="document.getElementById('zipInput').click()" class="bg-[#3797f0] hover:bg-[#1877f2] text-white py-3.5 px-2 rounded-2xl text-xs font-bold transition shadow-sm flex flex-col items-center gap-1">
+            <span class="material-symbols-outlined text-[22px]">folder_zip</span>
+            選 ZIP 檔
+            <span class="text-[10px] font-medium opacity-80">免解壓</span>
+          </button>
+          <button onclick="document.getElementById('folderInput').click()" class="bg-[#3797f0] hover:bg-[#1877f2] text-white py-3.5 px-2 rounded-2xl text-xs font-bold transition shadow-sm flex flex-col items-center gap-1">
+            <span class="material-symbols-outlined text-[22px]">folder_open</span>
+            選根資料夾
+            <span class="text-[10px] font-medium opacity-80">解壓後的資料夾</span>
+          </button>
+        </div>
+        <div id="loaderBox" class="hidden space-y-2 pt-2 text-left">
+          <div class="flex justify-between items-baseline">
+            <p id="loaderStage" class="text-xs font-bold text-slate-700">準備中…</p>
+            <p id="loaderPct" class="text-xs font-bold text-[#3797f0] font-mono">0%</p>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
             <div id="loaderBar" class="bg-[#3797f0] h-full w-0 transition-all duration-150"></div>
           </div>
-          <p id="loaderText" class="text-[11px] text-slate-400 font-mono">正在讀取...</p>
+          <p id="loaderText" class="text-[11px] text-slate-400">正在讀取…</p>
+          <p class="text-[10px] text-slate-300">大檔案在平板上需要一點時間，處理在背景進行，請不要關閉頁面</p>
         </div>
       </div>
     </div>
 
     <div id="mediaNotice" class="hidden absolute bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white text-xs rounded-2xl shadow-xl px-4 py-3 flex items-center gap-3 max-w-[92%]">
       <span id="mediaNoticeText">圖片尚未載入</span>
-      <button id="btnSupplementMedia" class="bg-[#3797f0] hover:bg-[#1877f2] font-bold px-3 py-1.5 rounded-xl shrink-0">補選資料夾</button>
+      <button id="btnSupplementMedia" class="bg-[#3797f0] hover:bg-[#1877f2] font-bold px-3 py-1.5 rounded-xl shrink-0">補選 ZIP</button>
+      <button id="btnSupplementFolder" class="bg-[#3797f0] hover:bg-[#1877f2] font-bold px-3 py-1.5 rounded-xl shrink-0">補選資料夾</button>
       <button id="btnDismissMediaNotice" class="text-slate-300 hover:text-white shrink-0" title="關閉">✕</button>
       <input type="file" id="mediaFolderInput" webkitdirectory directory multiple class="hidden">
+      <input type="file" id="mediaZipInput" accept=".zip,application/zip" class="hidden">
     </div>
+
+    <div id="cacheStatus" class="hidden absolute top-3 right-3 z-40 bg-slate-900/85 text-white text-[10px] rounded-full px-3 py-1.5 shadow-lg pointer-events-none">快取儲存中…</div>
 
     <!-- -------------------------------------------- -->
     <!-- 1. 首頁 -->
@@ -539,9 +558,12 @@
             <button id="btnSaveIdentity" class="bg-slate-800 text-white px-3 py-1.5 rounded-xl font-bold">儲存</button>
           </div>
         </div>
-        <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
-          <span class="text-slate-500">清除 IndexedDB 快取</span>
-          <button id="btnClearCache" class="text-rose-600 font-bold hover:underline">清除</button>
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <label class="block font-bold text-slate-700">快取資料</label>
+          <p id="cacheUsageText" class="text-slate-500 leading-relaxed">讀取中…</p>
+          <button id="btnClearCache" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 py-2.5 rounded-xl font-bold transition">清除快取資料</button>
+          <p id="cacheClearStatus" class="hidden text-slate-500"></p>
+          <p class="text-[10px] text-slate-400 leading-relaxed">清除對話訊息、已存圖片與 AI 問答紀錄，回到上傳畫面；Gemini API Key 與本人身分設定會保留。</p>
         </div>
       </div>
     </div>
@@ -738,6 +760,10 @@
     const mediaBlobUrls = new Map();         // uri -> object URL（IndexedDB Blob）
     let mediaCacheKeys = new Set();          // IndexedDB 裡已存 Blob 的 uri
     let mediaCacheIncomplete = false;        // Blob 存不下（配額）時提示補選資料夾
+    let zipSourceFile = null;                // 本次選取的 ZIP File（媒體按需解出）
+    let zipMediaByBasename = {};             // ZIP entry 索引：檔名 -> entries
+    const zipMediaInflight = new Map();      // uri -> Promise，避免重複解同一張
+    const ZIP_MEDIA_URL_CAP = 80;            // 已解媒體 object URL 上限（LRU 淘汰）
     let myIdentity = '';
     let chartInstances = {};
     const FIXED_MODEL = 'gemini-3.5-flash-lite';
@@ -760,6 +786,9 @@
     const DB_NAME = "IG_Chat_Studio_DB_V2";
     const DB_VERSION = 2;  // v2 新增 media store 存圖片 Blob，快取重載也能顯示
 
+    // 追蹤開啟中的連線：清除快取刪資料庫前先全部關掉，避免 deleteDatabase 被 blocked
+    const openDbConnections = new Set();
+    let cacheGeneration = 0;  // 清除快取時 +1，讓背景存檔/存圖佇列不要把資料寫回來
     function openDB() {
       return new Promise((res, rej) => {
         const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -769,9 +798,19 @@
           if (!db.objectStoreNames.contains("ai_history")) db.createObjectStore("ai_history");
           if (!db.objectStoreNames.contains("media")) db.createObjectStore("media");
         };
-        req.onsuccess = (e) => res(e.target.result);
+        req.onsuccess = (e) => {
+          const db = e.target.result;
+          openDbConnections.add(db);
+          db.onclose = () => openDbConnections.delete(db);
+          db.onversionchange = () => { try { db.close(); } catch {} openDbConnections.delete(db); };
+          res(db);
+        };
         req.onerror = (e) => rej(e);
       });
+    }
+    function closeAllDbConnections() {
+      for (const db of [...openDbConnections]) { try { db.close(); } catch {} }
+      openDbConnections.clear();
     }
 
     async function dbPut(store, key, val) {
@@ -779,8 +818,8 @@
       return new Promise((res, rej) => {
         const tx = db.transaction(store, "readwrite");
         tx.objectStore(store).put(val, key);
-        tx.oncomplete = () => res();
-        tx.onerror = (e) => rej(e);
+        tx.oncomplete = () => { db.close(); res(); };
+        tx.onerror = (e) => { db.close(); rej(e); };
       });
     }
 
@@ -789,8 +828,8 @@
       return new Promise((res, rej) => {
         const tx = db.transaction(store, "readonly");
         const req = tx.objectStore(store).get(key);
-        req.onsuccess = () => res(req.result);
-        req.onerror = (e) => rej(e);
+        req.onsuccess = () => { db.close(); res(req.result); };
+        req.onerror = (e) => { db.close(); rej(e); };
       });
     }
 
@@ -798,8 +837,8 @@
       const db = await openDB();
       return new Promise((res, rej) => {
         const req = db.transaction(store, "readonly").objectStore(store).getAllKeys();
-        req.onsuccess = () => res(req.result || []);
-        req.onerror = (e) => rej(e);
+        req.onsuccess = () => { db.close(); res(req.result || []); };
+        req.onerror = (e) => { db.close(); rej(e); };
       });
     }
 
@@ -811,9 +850,9 @@
         const tx = db.transaction("media", "readwrite");
         const store = tx.objectStore("media");
         for (const [uri, blob] of entries) store.put(blob, uri);
-        tx.oncomplete = () => res(true);
-        tx.onerror = () => res(false);
-        tx.onabort = () => res(false);
+        tx.oncomplete = () => { db.close(); res(true); };
+        tx.onerror = () => { db.close(); res(false); };
+        tx.onabort = () => { db.close(); res(false); };
       });
     }
 
@@ -825,7 +864,7 @@
     function chatTitleOf(key) { return chatMeta[key]?.title || key; }
 
     // 由 allMessages 衍生 chatMap（同一批物件，不複製），快取只存一份
-    function deriveChatMap() {
+    function deriveChatMap(presorted = false) {
       chatMap = {};
       for (const m of allMessages) {
         m.date = new Date(m.timestamp_ms);
@@ -833,8 +872,10 @@
         chatMap[m.chat].push(m);
         if (!chatMeta[m.chat]) chatMeta[m.chat] = { key: m.chat, title: m.chatTitle || m.chat, participants: [] };
       }
-      for (const k in chatMap) chatMap[k].sort((a, b) => a.timestamp_ms - b.timestamp_ms);
-      allMessages.sort((a, b) => a.timestamp_ms - b.timestamp_ms);
+      if (!presorted) {
+        for (const k in chatMap) chatMap[k].sort((a, b) => a.timestamp_ms - b.timestamp_ms);
+        allMessages.sort((a, b) => a.timestamp_ms - b.timestamp_ms);
+      }
     }
 
     // 快取只存一份 messages + 對話 meta；舊格式（allMessages+chatMap 兩份）也能載入
@@ -891,6 +932,25 @@
       return count;
     }
 
+    // 分批索引（選根資料夾有 8,764 檔）：每 1,500 檔讓出主執行緒並更新進度，
+    // 平板上畫面不會凍結、也看得到在動。
+    async function indexMediaFilesChunked(allFiles) {
+      for (const url of mediaObjectUrls.values()) URL.revokeObjectURL(url);
+      mediaObjectUrls.clear();
+      mediaByBasename = {};
+      let count = 0;
+      for (let i = 0; i < allFiles.length; i++) {
+        const f = allFiles[i];
+        if (isMediaFile(f)) { (mediaByBasename[f.name] ||= []).push(f); count++; }
+        if (i % 1500 === 1499) {
+          setProgress('索引檔案', 2 + Math.round((i / allFiles.length) * 3),
+            `索引媒體中 ${i.toLocaleString()} / ${allFiles.length.toLocaleString()} 個檔案`);
+          await new Promise(r => setTimeout(r, 0));
+        }
+      }
+      return count;
+    }
+
     function findMediaFile(uri) {
       if (!uri || /^https?:\/\//i.test(uri)) return null;
       const segs = uri.split('/').filter(Boolean).map(x => {
@@ -926,18 +986,82 @@
       return mediaObjectUrls.get(file);
     }
 
-    // 非同步補齊：IndexedDB 裡的圖片 Blob（快取重載後顯示，不必重選資料夾）
+    // 非同步補齊：IndexedDB Blob → ZIP entry 按需解出（不預先整包解壓）
     async function mediaAsyncUrl(uri) {
       const sync = mediaSyncUrl(uri);
       if (sync) return sync;
-      if (!mediaCacheKeys.has(uri)) return null;
-      try {
-        const blob = await dbGet("media", uri);
-        if (!blob) { mediaCacheKeys.delete(uri); return null; }
-        const url = URL.createObjectURL(blob);
-        mediaBlobUrls.set(uri, url);
-        return url;
-      } catch { return null; }
+      if (mediaCacheKeys.has(uri)) {
+        try {
+          const blob = await dbGet("media", uri);
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            mediaBlobUrls.set(uri, url);
+            trimMediaBlobUrls();
+            return url;
+          }
+          mediaCacheKeys.delete(uri);
+        } catch { /* 落到 ZIP */ }
+      }
+      const entry = findZipMediaEntry(uri);
+      if (!entry || !zipSourceFile) return null;
+      if (!zipMediaInflight.has(uri)) {
+        zipMediaInflight.set(uri, (async () => {
+          const blob = await extractZipEntryBlob(zipSourceFile, entry);
+          const url = URL.createObjectURL(blob);
+          mediaBlobUrls.set(uri, url);
+          trimMediaBlobUrls();
+          queuePersistMediaBlob(uri, blob);  // 看過的才背景存，下次重載直接顯示
+          return url;
+        })().finally(() => zipMediaInflight.delete(uri)));
+      }
+      try { return await zipMediaInflight.get(uri); } catch { return null; }
+    }
+
+    // 已解媒體 object URL 設上限，避免平板記憶體被照片吃光（Map 插入序 = LRU）
+    function trimMediaBlobUrls() {
+      while (mediaBlobUrls.size > ZIP_MEDIA_URL_CAP) {
+        const [oldUri, oldUrl] = mediaBlobUrls.entries().next().value;
+        mediaBlobUrls.delete(oldUri);
+        URL.revokeObjectURL(oldUrl);
+      }
+    }
+
+    function findZipMediaEntry(uri) {
+      if (!uri || /^https?:\/\//i.test(uri)) return null;
+      const segs = uri.split('/').filter(Boolean).map(x => {
+        try { return decodeURIComponent(x); } catch { return x; }
+      });
+      const base = segs[segs.length - 1];
+      const candidates = zipMediaByBasename[base] || [];
+      let best = null, bestScore = 0, tie = false;
+      for (const e of candidates) {
+        const esegs = e.name.split('/').filter(Boolean);
+        let score = 0;
+        while (score < segs.length && score < esegs.length &&
+               segs[segs.length - 1 - score] === esegs[esegs.length - 1 - score]) score++;
+        if (score > bestScore) { bestScore = score; best = e; tie = false; }
+        else if (score === bestScore && score > 0) tie = true;
+      }
+      if (bestScore >= 2 && !tie) return best;
+      if (candidates.length === 1 && bestScore >= 1) return best;
+      return null;
+    }
+
+    function indexZipMediaEntries(entries) {
+      zipMediaByBasename = {};
+      let count = 0;
+      for (const e of entries) {
+        if (e.name.endsWith('/')) continue;
+        const segs = e.name.split('/').filter(Boolean);
+        const base = segs[segs.length - 1];
+        if (!base || /\.json$/i.test(base)) continue;
+        const inMediaDir = segs.slice(0, -1).some(x => MEDIA_DIR_NAMES.has(x.toLowerCase()));
+        if (MEDIA_EXT_RE.test(base) || inMediaDir) {
+          (zipMediaByBasename[base] ||= []).push(e);
+          count++;
+        }
+      }
+      return count;
     }
 
     function referencedImageUris() {
@@ -952,42 +1076,34 @@
       return uris;
     }
 
-    // 把本次選取到的圖片 Blob 存進 IndexedDB，下次開頁不用重選資料夾就能顯示。
-    // 照片約 313MB 可能超配額：先用 storage.estimate 判斷，存不下就標記降級，
-    // 之後提示使用者「補選資料夾」只補媒體對應、不重新解析訊息。
-    async function persistImageBlobs() {
-      const uris = referencedImageUris();
-      const entries = [];
-      let totalBytes = 0;
-      for (const uri of uris) {
-        if (mediaCacheKeys.has(uri)) continue;
-        const file = findMediaFile(uri);
-        if (file) { entries.push([uri, file]); totalBytes += file.size || 0; }
+    // 不再上傳當下整批存 313MB 照片（平板災難）：只把「實際看過」的圖片
+    // 在背景低優先分批存入 IndexedDB，可中斷、失敗不影響使用。
+    const persistQueue = [];
+    let persistRunning = false;
+    function queuePersistMediaBlob(uri, blob) {
+      if (!uri || !blob || mediaCacheKeys.has(uri)) return;
+      if (!/\.(jpe?g|png|gif|webp)$/i.test(uri) && !(blob.type || '').startsWith('image/')) return;
+      persistQueue.push([uri, blob]);
+      if (!persistRunning) runPersistQueue();
+    }
+    async function runPersistQueue() {
+      persistRunning = true;
+      const gen = cacheGeneration;
+      while (persistQueue.length && gen === cacheGeneration) {
+        const batch = persistQueue.splice(0, 20);
+        const ok = await dbPutMediaBatch(batch).catch(() => false);
+        if (!ok) { mediaCacheIncomplete = true; persistQueue.length = 0; break; }
+        for (const [uri] of batch) mediaCacheKeys.add(uri);
+        await new Promise(r => setTimeout(r, 250));  // 讓出主執行緒，不跟操作搶資源
       }
-      if (!entries.length) return;
-      try {
-        if (navigator.storage?.estimate) {
-          const { quota = 0, usage = 0 } = await navigator.storage.estimate();
-          if (quota && totalBytes > (quota - usage) * 0.9) {
-            mediaCacheIncomplete = true;
-            return;
-          }
-        }
-      } catch { /* estimate 失敗就直接試存 */ }
-      const BATCH = 100;
-      for (let i = 0; i < entries.length; i += BATCH) {
-        const chunk = entries.slice(i, i + BATCH);
-        const ok = await dbPutMediaBatch(chunk);
-        if (!ok) { mediaCacheIncomplete = true; return; }
-        for (const [uri] of chunk) mediaCacheKeys.add(uri);
-      }
+      persistRunning = false;
     }
 
     function countDisplayableImages() {
       const uris = referencedImageUris();
       let ok = 0;
       for (const uri of uris) {
-        if (mediaCacheKeys.has(uri) || findMediaFile(uri)) ok++;
+        if (mediaCacheKeys.has(uri) || findMediaFile(uri) || findZipMediaEntry(uri)) ok++;
       }
       return { ok, total: uris.size };
     }
@@ -998,7 +1114,7 @@
       const { ok, total } = countDisplayableImages();
       if (total && ok < total) {
         document.getElementById('mediaNoticeText').innerText =
-          `有 ${(total - ok).toLocaleString()} 張圖片尚未載入，補選匯出資料夾即可顯示（不用重新解析）`;
+          `有 ${(total - ok).toLocaleString()} 張圖片尚未載入，補選匯出 ZIP 或資料夾即可顯示（不用重新解析）`;
         notice.classList.remove('hidden');
       } else {
         notice.classList.add('hidden');
@@ -1099,6 +1215,7 @@
       if (localStorage.getItem('GEMINI_API_KEY')) {
         document.getElementById('cfgApiKey').value = localStorage.getItem('GEMINI_API_KEY');
       }
+      myIdentity = localStorage.getItem('IG_STUDIO_MY_IDENTITY') || '';
 
       try {
         mediaCacheKeys = new Set(await dbGetAllKeys("media").catch(() => []));
@@ -1113,9 +1230,30 @@
       document.getElementById('uploadOverlay').classList.add('hidden');
       setupTimeSliderBounds();
       initSliderDrag();
-      updateHomeCharts();
-      initUnifiedChatList();
-      updateMediaNotice();
+      // 圖表與列表分幀渲染，不和解析結果擠在同一幀凍結畫面
+      requestAnimationFrame(() => {
+        updateHomeCharts();
+        requestAnimationFrame(() => { initUnifiedChatList(); updateMediaNotice(); });
+      });
+    }
+
+    function setCacheStatus(text) {
+      const el = document.getElementById('cacheStatus');
+      if (!el) return;
+      if (!text) { el.classList.add('hidden'); return; }
+      el.innerText = text;
+      el.classList.remove('hidden');
+    }
+
+    // 存快取背景進行、不擋進主畫面；只給小提示
+    function saveArchiveInBackground() {
+      setCacheStatus('快取儲存中…');
+      const gen = cacheGeneration;
+      const run = () => { if (gen !== cacheGeneration) { setCacheStatus(''); return; } saveArchive()
+        .then(() => { setCacheStatus('快取已儲存'); setTimeout(() => setCacheStatus(''), 2500); })
+        .catch(e => { console.error('快取存檔失敗', e); setCacheStatus('快取儲存失敗（不影響使用）'); setTimeout(() => setCacheStatus(''), 4000); }); };
+      if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 3000 });
+      else setTimeout(run, 50);
     }
 
     const navBar = document.getElementById('navBar');
@@ -1146,36 +1284,162 @@
     document.getElementById('btnSettings').addEventListener('click', () => {
       document.getElementById('cfgMyIdentity').value = myIdentity;
       document.getElementById('settingsModal').classList.remove('hidden');
+      refreshCacheUsage();
     });
     document.getElementById('cfgApiKey').addEventListener('change', (e) => localStorage.setItem('GEMINI_API_KEY', e.target.value.trim()));
     document.getElementById('btnSaveIdentity').addEventListener('click', async () => {
       const val = document.getElementById('cfgMyIdentity').value.trim();
       if (val) {
         myIdentity = val;
+        localStorage.setItem('IG_STUDIO_MY_IDENTITY', val);
         alert(`本人身分已校正為：${myIdentity}`);
         await saveArchive();
         updateHomeCharts();
       }
     });
-    document.getElementById('btnClearCache').addEventListener('click', async () => {
-      if (confirm('確定清除快取資料庫並重新載入？')) {
-        indexedDB.deleteDatabase(DB_NAME);
-        localStorage.clear();
-        location.reload();
+    // ---- 快取用量與清除 ----
+    async function refreshCacheUsage() {
+      const el = document.getElementById('cacheUsageText');
+      if (!el) return;
+      const parts = [
+        `訊息 ${allMessages.length.toLocaleString()} 則`,
+        `對話 ${Object.keys(chatMap).length.toLocaleString()} 個`,
+        `已存圖片 ${mediaCacheKeys.size.toLocaleString()} 張`
+      ];
+      try {
+        if (navigator.storage?.estimate) {
+          const { usage, quota } = await navigator.storage.estimate();
+          if (usage != null) parts.unshift(`已用約 ${(usage / 1048576).toFixed(1)} MB` +
+            (quota ? ` / 可用約 ${(quota / 1048576).toFixed(0)} MB` : ''));
+        }
+      } catch {}
+      el.innerText = parts.join(' · ');
+    }
+
+    function deleteCacheDatabase() {
+      return new Promise((resolve) => {
+        closeAllDbConnections();
+        let settled = false;
+        const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
+        const req = indexedDB.deleteDatabase(DB_NAME);
+        req.onsuccess = () => done(true);
+        req.onerror = () => done(false);
+        // 還有其他分頁開著連線時會 blocked：等一下，逾時改走清空各 store 的備援
+        req.onblocked = () => setTimeout(() => done(false), 3000);
+        setTimeout(() => done(false), 6000);
+      });
+    }
+
+    async function clearAllStoresFallback() {
+      const db = await openDB();
+      await Promise.all([...db.objectStoreNames].map(name => new Promise((res) => {
+        const tx = db.transaction(name, 'readwrite');
+        tx.objectStore(name).clear();
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => res(false);
+        tx.onabort = () => res(false);
+      })));
+      db.close();
+    }
+
+    function resetAppState() {
+      cacheGeneration++;                 // 背景存檔/存圖佇列失效，不把資料寫回來
+      persistQueue.length = 0;
+      for (const url of mediaObjectUrls.values()) URL.revokeObjectURL(url);
+      for (const url of mediaBlobUrls.values()) URL.revokeObjectURL(url);
+      mediaObjectUrls.clear();
+      mediaBlobUrls.clear();
+      zipMediaInflight.clear();
+      allMessages = [];
+      chatMap = {};
+      chatMeta = {};
+      directChatCache = {};
+      mediaByBasename = {};
+      zipMediaByBasename = {};
+      zipSourceFile = null;
+      mediaCacheKeys = new Set();
+      mediaCacheIncomplete = false;
+      currentChatKey = '';
+      currentMode = 'history';
+      historyRenderStartIndex = 0;
+      aiGroupMembers = [];
+      systemPromptBase = '';
+      globalMinTimestamp = 0;
+      globalMaxTimestamp = 0;
+      for (const t of activeAiTasks.values()) { try { t.abortController?.abort(); } catch {} }
+      activeAiTasks.clear();
+      aiTaskQueue.length = 0;
+      for (const k in chartInstances) { try { chartInstances[k]?.destroy(); } catch {} delete chartInstances[k]; }
+      // 畫面重置：回到上傳畫面，重新選同一檔案也能觸發
+      document.getElementById('unifiedChatList').innerHTML = '';
+      document.getElementById('chatMessageFlow').innerHTML = '';
+      document.getElementById('chatSearchInput').value = '';
+      document.getElementById('mediaNotice').classList.add('hidden');
+      document.getElementById('loaderBox').classList.add('hidden');
+      setCacheStatus('');
+      for (const id of ['folderInput', 'zipInput', 'mediaFolderInput', 'mediaZipInput']) {
+        const input = document.getElementById(id);
+        if (input) input.value = '';
       }
+      document.getElementById('uploadOverlay').classList.remove('hidden');
+      showNavBarOnMobile();
+    }
+
+    document.getElementById('btnClearCache').addEventListener('click', async (e) => {
+      const ok = confirm(
+        '確定清除快取資料？\n\n' +
+        '會清除：對話訊息、已存圖片、AI 問答與模擬紀錄，並回到上傳畫面。\n' +
+        '會保留：Gemini API Key、本人身分設定。\n\n' +
+        '清除後需要重新選 ZIP 或資料夾載入。');
+      if (!ok) return;
+      const btn = e.currentTarget;
+      const status = document.getElementById('cacheClearStatus');
+      btn.disabled = true;
+      btn.innerText = '清除中…';
+      status.classList.remove('hidden');
+      status.innerText = '正在清除快取資料…';
+      // 先重置記憶體狀態（同時讓背景佇列失效），再刪資料庫
+      resetAppState();
+      let deleted = await deleteCacheDatabase().catch(() => false);
+      if (!deleted) {
+        try { await clearAllStoresFallback(); deleted = true; } catch (err) { console.error(err); }
+      }
+      btn.disabled = false;
+      btn.innerText = '清除快取資料';
+      status.innerText = deleted
+        ? '快取資料已清除，請重新選 ZIP 或資料夾載入。'
+        : '清除未完全成功（可能有其他分頁開著），請關閉其他分頁後再試一次。';
+      refreshCacheUsage();
+      if (deleted) { document.getElementById('settingsModal').classList.add('hidden'); alert('快取資料已清除。Gemini API Key 與本人身分設定已保留，請重新選 ZIP 或資料夾載入。'); }
     });
-    document.getElementById('btnReupload').addEventListener('click', () => document.getElementById('folderInput').click());
+    document.getElementById('btnReupload').addEventListener('click', () => {
+      document.getElementById('loaderBox').classList.add('hidden');
+      document.getElementById('uploadOverlay').classList.remove('hidden');
+    });
 
     // 補選資料夾只補媒體對應，不重新解析訊息（快取重載/Blob 超配額時用）
     document.getElementById('btnSupplementMedia').addEventListener('click', () =>
+      document.getElementById('mediaZipInput').click());
+    document.getElementById('btnSupplementFolder').addEventListener('click', () =>
       document.getElementById('mediaFolderInput').click());
+    document.getElementById('mediaZipInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        // 補選 ZIP 只建 entry 索引，不重新解析訊息
+        const entries = await parseZipIndex(file);
+        zipSourceFile = file;
+        indexZipMediaEntries(entries);
+      } catch (err) { console.error(err); alert('ZIP 讀取失敗：' + err.message); return; }
+      updateMediaNotice();
+      if (currentChatKey) switchMode(currentMode, true);
+    });
     document.getElementById('btnDismissMediaNotice').addEventListener('click', () =>
       document.getElementById('mediaNotice').classList.add('hidden'));
     document.getElementById('mediaFolderInput').addEventListener('change', async (e) => {
       const allFiles = Array.from(e.target.files);
       if (!allFiles.length) return;
       indexMediaFiles(allFiles);
-      await persistImageBlobs();
       updateMediaNotice();
       if (currentChatKey) switchMode(currentMode, true);  // 重繪目前聊天室讓圖片出現
     });
@@ -1206,135 +1470,341 @@
     }
 
     // ==========================================
-    // 資料夾解析
+    // ZIP 直接吃 + Worker 解析 + 進度提示
+    // ZIP 不整包解壓：只讀 central directory 建索引，先解 message_*.json，
+    // 媒體渲染時才依 uri 按需解出單一 entry（store 直接 slice，
+    // deflate 用 DecompressionStream）。解析在 Web Worker，主執行緒不凍結。
     // ==========================================
+    // === ZIP CORE START ===
+    function zipU16(buf, off) { return buf[off] | (buf[off + 1] << 8); }
+    function zipU32(buf, off) { return (buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)) >>> 0; }
+    function zipU64(buf, off) { return zipU32(buf, off) + zipU32(buf, off + 4) * 4294967296; }
+    function zipMime(name) {
+      const ext = (name.split('.').pop() || '').toLowerCase();
+      return { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
+        webp: 'image/webp', heic: 'image/heic', mp4: 'video/mp4', mov: 'video/quicktime',
+        m4a: 'audio/mp4', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav',
+        json: 'application/json' }[ext] || 'application/octet-stream';
+    }
+    function zipDecodeName(bytes, flags) {
+      if (flags & 0x800) return new TextDecoder('utf-8').decode(bytes);
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+      catch { return new TextDecoder('windows-1252').decode(bytes); }
+    }
+    // 讀 central directory（含 ZIP64 EOCD/locator 與 entry ZIP64 extra）
+    async function parseZipIndex(file) {
+      const tailSize = Math.min(file.size, 65557 + 22);
+      const tail = new Uint8Array(await file.slice(file.size - tailSize).arrayBuffer());
+      let eocd = -1;
+      for (let i = tail.length - 22; i >= 0; i--) {
+        if (zipU32(tail, i) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error('找不到 ZIP 結尾記錄，可能不是 ZIP 檔');
+      let total = zipU16(tail, eocd + 10);
+      let cdSize = zipU32(tail, eocd + 12);
+      let cdOffset = zipU32(tail, eocd + 16);
+      if (total === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
+        // ZIP64：EOCD 前 20 bytes 是 locator，指向 ZIP64 EOCD
+        const loc = eocd - 20;
+        if (loc < 0 || zipU32(tail, loc) !== 0x07064b50) throw new Error('ZIP64 locator 遺失');
+        const z64Off = zipU64(tail, loc + 8);
+        const z64 = new Uint8Array(await file.slice(z64Off, z64Off + 56).arrayBuffer());
+        if (zipU32(z64, 0) !== 0x06064b50) throw new Error('ZIP64 結尾記錄損壞');
+        total = zipU64(z64, 32);
+        cdSize = zipU64(z64, 40);
+        cdOffset = zipU64(z64, 48);
+      }
+      const cd = new Uint8Array(await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer());
+      const entries = [];
+      let off = 0;
+      for (let n = 0; n < total && off + 46 <= cd.length; n++) {
+        if (zipU32(cd, off) !== 0x02014b50) break;
+        const flags = zipU16(cd, off + 8);
+        const method = zipU16(cd, off + 10);
+        let compSize = zipU32(cd, off + 20);
+        let size = zipU32(cd, off + 24);
+        const nameLen = zipU16(cd, off + 28);
+        const extraLen = zipU16(cd, off + 30);
+        const commentLen = zipU16(cd, off + 32);
+        let localOffset = zipU32(cd, off + 42);
+        const name = zipDecodeName(cd.subarray(off + 46, off + 46 + nameLen), flags);
+        // ZIP64 extra (0x0001)：欄位為 0xffffffff 時依序補 size/compSize/offset
+        let eOff = off + 46 + nameLen;
+        const eEnd = eOff + extraLen;
+        while (eOff + 4 <= eEnd) {
+          const tag = zipU16(cd, eOff), len = zipU16(cd, eOff + 2);
+          if (tag === 0x0001) {
+            let p = eOff + 4;
+            if (size === 0xffffffff) { size = zipU64(cd, p); p += 8; }
+            if (compSize === 0xffffffff) { compSize = zipU64(cd, p); p += 8; }
+            if (localOffset === 0xffffffff) { localOffset = zipU64(cd, p); p += 8; }
+          }
+          eOff += 4 + len;
+        }
+        entries.push({ name, method, compSize, size, localOffset, flags });
+        off += 46 + nameLen + extraLen + commentLen;
+      }
+      return entries;
+    }
+    // 解出單一 entry 為 Blob（不整包解壓；store 直接 slice 零複製成本低）
+    async function extractZipEntryBlob(file, entry) {
+      const head = new Uint8Array(await file.slice(entry.localOffset, entry.localOffset + 30).arrayBuffer());
+      if (zipU32(head, 0) !== 0x04034b50) throw new Error('ZIP local header 損壞：' + entry.name);
+      const dataStart = entry.localOffset + 30 + zipU16(head, 26) + zipU16(head, 28);
+      const comp = file.slice(dataStart, dataStart + entry.compSize);
+      if (entry.method === 0) return new Blob([comp], { type: zipMime(entry.name) });
+      if (entry.method === 8) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('此瀏覽器不支援 DecompressionStream，請改選已解壓資料夾');
+        const stream = comp.stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return await new Response(stream).blob().then(b => new Blob([b], { type: zipMime(entry.name) }));
+      }
+      throw new Error('不支援的 ZIP 壓縮方式：' + entry.method);
+    }
+    // === ZIP CORE END ===
+
+    // 進度提示：階段 + 百分比 + 細節，節流重繪（最多每 100ms）
+    let lastProgressAt = 0, pendingProgress = null;
+    function setProgress(stage, pct, detail, force = false) {
+      pendingProgress = { stage, pct, detail };
+      const now = performance.now();
+      if (!force && now - lastProgressAt < 100) return;
+      lastProgressAt = now;
+      const { stage: st, pct: pc, detail: dt } = pendingProgress;
+      document.getElementById('loaderBox').classList.remove('hidden');
+      document.getElementById('loaderStage').innerText = st;
+      document.getElementById('loaderPct').innerText = Math.round(pc) + '%';
+      document.getElementById('loaderBar').style.width = Math.min(100, pc) + '%';
+      document.getElementById('loaderText').innerText = dt || '';
+    }
+    function showLoader() {
+      document.getElementById('uploadOverlay').classList.remove('hidden');
+      setProgress('準備中…', 0, '正在開啟檔案', true);
+    }
+
+    // Worker：JSON 解析/正規化/去重/排序全在背景，主執行緒只收進度
+    function buildParseWorker() {
+      const src = `
+        const fixEncoding = ${fixEncoding.toString()};
+        const zipU16 = ${zipU16.toString()};
+        const zipU32 = ${zipU32.toString()};
+        const zipU64 = ${zipU64.toString()};
+        const zipMime = ${zipMime.toString()};
+        const zipDecodeName = ${zipDecodeName.toString()};
+        const parseZipIndex = ${parseZipIndex.toString()};
+        const extractZipEntryBlob = ${extractZipEntryBlob.toString()};
+        function cheapHash(str) {  // FNV-1a，避免每則 JSON.stringify 大字串
+          let h = 0x811c9dc5;
+          for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+          return (h >>> 0).toString(36) + ':' + str.length;
+        }
+        self.onmessage = async (e) => {
+          const { mode, file, files } = e.data;
+          try {
+            let jobs = [];  // {path, getText}
+            let mediaEntries = null;
+            if (mode === 'zip') {
+              self.postMessage({ type: 'progress', stage: '讀取 ZIP 索引', pct: 2, detail: '掃描檔案目錄（不解壓整包）' });
+              const entries = await parseZipIndex(file);
+              mediaEntries = entries;
+              const msgEntries = entries.filter(en => /(^|\\/)message_\\d+\\.json$/i.test(en.name));
+              self.postMessage({ type: 'progress', stage: '讀取 ZIP 索引', pct: 5,
+                detail: '共 ' + entries.length.toLocaleString() + ' 個檔案，其中 ' + msgEntries.length + ' 個對話檔' });
+              jobs = msgEntries.map(en => ({ path: en.name, entry: en }));
+            } else {
+              jobs = files.map(f => ({ path: f.webkitRelativePath || f.name, file: f }));
+            }
+            const allMessages = [], chatMeta = {}, seen = new Set(), senderFreq = {};
+            const now = Date.now();
+            let msgCount = 0;
+            for (let i = 0; i < jobs.length; i++) {
+              const job = jobs[i];
+              try {
+                const text = job.entry
+                  ? await (await extractZipEntryBlob(file, job.entry)).text()
+                  : await job.file.text();
+                const data = JSON.parse(text);
+                const chatTitle = fixEncoding(data.title || '未知對話');
+                const folderPath = job.path.split('/').slice(0, -1).join('/');
+                const chatKey = data.thread_path || folderPath || chatTitle;
+                const participants = (data.participants || []).map(pt => fixEncoding(pt.name || '')).filter(Boolean);
+                if (!chatMeta[chatKey]) chatMeta[chatKey] = { key: chatKey, title: chatTitle, participants };
+                else for (const nm of participants) if (!chatMeta[chatKey].participants.includes(nm)) chatMeta[chatKey].participants.push(nm);
+                if (Array.isArray(data.messages)) {
+                  for (const msg of data.messages) {
+                    let ts = Number(msg.timestamp_ms || msg.timestamp);
+                    if (!ts || isNaN(ts)) continue;
+                    if (ts > 1e14) ts = Math.floor(ts / 1000);
+                    if (ts < 1e11) ts = ts * 1000;
+                    if (ts > now + 7 * 86400000) continue;
+                    const sender = fixEncoding(msg.sender_name || '未知');
+                    const item = { chat: chatKey, chatTitle, timestamp_ms: ts, sender,
+                      content: msg.content ? fixEncoding(msg.content) : '' };
+                    for (const field of ['photos', 'videos', 'audio_files', 'gifs']) {
+                      if (msg[field] && msg[field].length) {
+                        item[field] = msg[field].map(it => ({ uri: it.uri || '' })).filter(it => it.uri);
+                      }
+                    }
+                    if (msg.share) item.share = { link: msg.share.link || '',
+                      share_text: msg.share.share_text ? fixEncoding(msg.share.share_text) : '',
+                      original_content_owner: msg.share.original_content_owner ? fixEncoding(msg.share.original_content_owner) : '' };
+                    if (msg.reactions && msg.reactions.length) {
+                      item.reactions = msg.reactions.map(r => ({ reaction: fixEncoding(r.reaction || ''), actor: fixEncoding(r.actor || '') })).filter(r => r.reaction);
+                    }
+                    if (msg.call_duration != null) item.call_duration = Number(msg.call_duration);
+                    if (msg.sticker) item.sticker = true;
+                    const key = cheapHash(chatKey + '|' + ts + '|' + sender + '|' + item.content + '|' +
+                      ['photos','videos','audio_files','gifs'].map(f => (item[f] || []).map(x => x.uri).join(',')).join('|') +
+                      '|' + (item.share ? item.share.link : '') + '|' + (item.call_duration ?? ''));
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                    allMessages.push(item);
+                    senderFreq[sender] = (senderFreq[sender] || 0) + 1;
+                    msgCount++;
+                  }
+                }
+              } catch (err) { /* 單檔失敗不中斷整批 */ }
+              if (i % 2 === 0 || i === jobs.length - 1) {
+                self.postMessage({ type: 'progress', stage: '解析對話',
+                  pct: 5 + Math.round(((i + 1) / jobs.length) * 85),
+                  detail: '對話檔 ' + (i + 1) + ' / ' + jobs.length + ' · 已整理 ' + msgCount.toLocaleString() + ' 則訊息 · ' + Object.keys(chatMeta).length + ' 個對話' });
+              }
+            }
+            self.postMessage({ type: 'progress', stage: '整理訊息', pct: 93, detail: '排序 ' + msgCount.toLocaleString() + ' 則訊息中' });
+            allMessages.sort((a, b) => a.timestamp_ms - b.timestamp_ms);
+            const topSender = Object.entries(senderFreq).filter(([nm]) => nm !== 'Meta AI').sort((a, b) => b[1] - a[1])[0];
+            self.postMessage({ type: 'progress', stage: '傳回結果', pct: 97, detail: '即將進入主畫面' });
+            self.postMessage({ type: 'done', messages: allMessages, chatMeta,
+              myIdentity: topSender ? topSender[0] : '', mediaEntries });
+          } catch (err) {
+            self.postMessage({ type: 'error', message: String(err && err.message || err) });
+          }
+        };`;
+      return new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    }
+
+    function runParseWorker(payload) {
+      return new Promise((resolve, reject) => {
+        let worker;
+        try { worker = buildParseWorker(); }
+        catch (e) { reject(e); return; }
+        worker.onmessage = (e) => {
+          const d = e.data;
+          if (d.type === 'progress') setProgress(d.stage, d.pct, d.detail);
+          else if (d.type === 'done') { worker.terminate(); resolve(d); }
+          else if (d.type === 'error') { worker.terminate(); reject(new Error(d.message)); }
+        };
+        worker.onerror = (e) => { worker.terminate(); reject(new Error(e.message || 'Worker 失敗')); };
+        worker.postMessage(payload);
+      });
+    }
+
+    async function finishLoad(result, zipFile) {
+      setProgress('整理訊息', 98, `共 ${result.messages.length.toLocaleString()} 則訊息、${Object.keys(result.chatMeta).length} 個對話`, true);
+      allMessages = result.messages;
+      chatMeta = result.chatMeta;
+      myIdentity = result.myIdentity;
+      if (zipFile) {
+        zipSourceFile = zipFile;
+        if (result.mediaEntries) indexZipMediaEntries(result.mediaEntries);
+      }
+      deriveChatMap(true);  // Worker 已排序，主執行緒不重排
+      rebuildDirectChatCache();
+      setProgress('完成', 100, '載入完成', true);
+      activateStudio();              // 先進主畫面
+      saveArchiveInBackground();     // 快取背景存，不擋畫面
+    }
+
+    async function processZipFile(file) {
+      showLoader();
+      setProgress('讀取 ZIP 索引', 1, `${file.name}（${(file.size / 1048576).toFixed(0)} MB）`, true);
+      try {
+        const result = await runParseWorker({ mode: 'zip', file });
+        if (!result.messages.length) throw new Error('ZIP 裡找不到 message_*.json，請確認是 Instagram 匯出檔');
+        await finishLoad(result, file);
+      } catch (err) {
+        console.error(err);
+        setProgress('載入失敗', 0, err.message, true);
+        alert('ZIP 載入失敗：' + err.message);
+      }
+    }
+
+    async function processFiles(files, allFiles = files) {
+      showLoader();
+      // 資料夾列舉由瀏覽器完成後才進到這裡；先給提示再分批索引媒體
+      setProgress('索引檔案', 2, `已選取 ${allFiles.length.toLocaleString()} 個檔案，索引媒體中`, true);
+      await new Promise(r => setTimeout(r, 0));
+      const mediaCount = await indexMediaFilesChunked(allFiles);
+      setProgress('索引檔案', 5, `媒體 ${mediaCount.toLocaleString()} 個 · 對話檔 ${files.length} 個，開始解析`, true);
+      try {
+        const result = await runParseWorker({ mode: 'folder', files });
+        await finishLoad(result, null);
+      } catch (err) {
+        console.error(err);
+        setProgress('載入失敗', 0, err.message, true);
+        alert('資料夾載入失敗：' + err.message);
+      }
+    }
+
     const folderInput = document.getElementById('folderInput');
     folderInput.addEventListener('change', async (e) => {
       const allFiles = Array.from(e.target.files);
       const files = allFiles.filter(f => /message_\d+\.json$/i.test(f.name));
       if (files.length) processFiles(files, allFiles);
       else if (allMessages.length && allFiles.length) {
-        // 選到的資料夾沒有訊息檔：當作補媒體，不重跑解析
         indexMediaFiles(allFiles);
-        await persistImageBlobs();
         updateMediaNotice();
         if (currentChatKey) switchMode(currentMode, true);
       }
     });
 
-    async function processFiles(files, allFiles = files) {
-      const loaderBox = document.getElementById('loaderBox');
-      const loaderBar = document.getElementById('loaderBar');
-      const loaderText = document.getElementById('loaderText');
-      loaderBox.classList.remove('hidden');
-      document.getElementById('uploadOverlay').classList.remove('hidden');
+    document.getElementById('zipInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) processZipFile(file);
+    });
 
-      // 索引選取資料夾裡的實際媒體檔（含無副檔名），供 uri 對應顯示
-      indexMediaFiles(allFiles);
-
-      allMessages = [];
-      chatMeta = {};
-      const deduplicateSet = new Set();
-      const senderFreq = {};
-      const now = Date.now();
-
-      let processed = 0;
-      const total = files.length;
-      const BATCH = 4;
-
-      for (let i = 0; i < total; i += BATCH) {
-        const chunk = files.slice(i, i + BATCH);
-        await Promise.all(chunk.map(async file => {
-          try {
-            const text = await file.text();
-            const data = JSON.parse(text);
-            const chatTitle = fixEncoding(data.title || '未知對話');
-            // 對話身分用 thread_path（沒有就用資料夾路徑），同名對話不合併
-            const folderPath = (file.webkitRelativePath || '').split('/').slice(0, -1).join('/');
-            const chatKey = data.thread_path || folderPath || chatTitle;
-            const participants = (data.participants || [])
-              .map(pt => fixEncoding(pt.name || '')).filter(Boolean);
-            if (!chatMeta[chatKey]) {
-              chatMeta[chatKey] = { key: chatKey, title: chatTitle, participants };
-            } else {
-              for (const name of participants) {
-                if (!chatMeta[chatKey].participants.includes(name)) chatMeta[chatKey].participants.push(name);
-              }
-            }
-
-            if (Array.isArray(data.messages)) {
-              for (const msg of data.messages) {
-                let ts = Number(msg.timestamp_ms || msg.timestamp);
-                if (!ts || isNaN(ts)) continue;
-                if (ts > 1e14) ts = Math.floor(ts / 1000);
-                if (ts < 1e11) ts = ts * 1000;
-                if (ts > now + 7 * 86400000) continue;
-
-                const sender = fixEncoding(msg.sender_name || '未知');
-                const item = {
-                  chat: chatKey,
-                  chatTitle,
-                  timestamp_ms: ts,
-                  sender,
-                  content: msg.content ? fixEncoding(msg.content) : ''
-                };
-                // 保留結構化欄位，不再壓成 [照片]/[分享]/[媒體/互動]
-                for (const field of ['photos', 'videos', 'audio_files', 'gifs']) {
-                  if (msg[field]?.length) {
-                    item[field] = msg[field].map(it => ({ uri: it.uri || '' })).filter(it => it.uri);
-                  }
-                }
-                if (msg.share) {
-                  item.share = {
-                    link: msg.share.link || '',
-                    share_text: msg.share.share_text ? fixEncoding(msg.share.share_text) : '',
-                    original_content_owner: msg.share.original_content_owner
-                      ? fixEncoding(msg.share.original_content_owner) : ''
-                  };
-                }
-                if (msg.reactions?.length) {
-                  item.reactions = msg.reactions.map(r => ({
-                    reaction: fixEncoding(r.reaction || ''),
-                    actor: fixEncoding(r.actor || '')
-                  })).filter(r => r.reaction);
-                }
-                if (msg.call_duration != null) item.call_duration = Number(msg.call_duration);
-                if (msg.sticker) item.sticker = true;
-
-                // 去重 key 用完整內容+類型，不只取前 20 字
-                const hash = JSON.stringify([chatKey, ts, sender, item.content,
-                  item.photos?.map(x => x.uri), item.videos?.map(x => x.uri),
-                  item.audio_files?.map(x => x.uri), item.gifs?.map(x => x.uri),
-                  item.share?.link, item.call_duration]);
-                if (deduplicateSet.has(hash)) continue;
-                deduplicateSet.add(hash);
-
-                allMessages.push(item);
-                senderFreq[sender] = (senderFreq[sender] || 0) + 1;
-              }
-            }
-          } catch (e) { console.error(e); }
-        }));
-
-        processed = Math.min(i + BATCH, total);
-        const pct = Math.round((processed / total) * 100);
-        loaderBar.style.width = pct + '%';
-        loaderText.innerText = `讀取中: ${processed}/${total} (${pct}%)`;
-        await new Promise(r => setTimeout(r, 0));
-      }
-
-      const topSender = Object.entries(senderFreq)
-        .filter(([name]) => name !== 'Meta AI')
-        .sort((a,b) => b[1] - a[1])[0];
-      myIdentity = topSender ? topSender[0] : '';
-
-      deriveChatMap();
-      rebuildDirectChatCache();
-      try { await saveArchive(); } catch (e) { console.error('快取存檔失敗', e); }
-      // 背景存圖片 Blob 供下次重載顯示；存不下會由提示條引導補選資料夾
-      persistImageBlobs().then(updateMediaNotice).catch(() => {});
-      activateStudio();
+    // 拖放 ZIP（整個上傳區；拖入時高亮）
+    const dropZone = document.getElementById('dropZone');
+    ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropZone.classList.add('ring-2', 'ring-[#3797f0]');
+    }));
+    ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('ring-2', 'ring-[#3797f0]');
+    }));
+    // 拖放 ZIP 或資料夾都可以（資料夾用 webkitGetAsEntry 遞迴讀出所有檔案）
+    async function collectDroppedFiles(dataTransfer) {
+      const entries = Array.from(dataTransfer.items || [])
+        .map(it => it.webkitGetAsEntry?.()).filter(Boolean);
+      if (!entries.length) return Array.from(dataTransfer.files || []);
+      const files = [];
+      const walk = (entry, path) => new Promise((resolve) => {
+        if (entry.isFile) {
+          entry.file(f => {
+            try { Object.defineProperty(f, 'webkitRelativePath', { value: path + f.name }); } catch {}
+            files.push(f); resolve();
+          }, () => resolve());
+        } else if (entry.isDirectory) {
+          const reader = entry.createReader();
+          const readBatch = () => reader.readEntries(async (batch) => {
+            if (!batch.length) { resolve(); return; }
+            for (const child of batch) await walk(child, path + entry.name + '/');
+            readBatch();
+          }, () => resolve());
+          readBatch();
+        } else resolve();
+      });
+      for (const entry of entries) await walk(entry, '');
+      return files;
     }
+    dropZone.addEventListener('drop', async (e) => {
+      const zip = Array.from(e.dataTransfer.files).find(f => /\.zip$/i.test(f.name));
+      if (zip) { processZipFile(zip); return; }
+      const allFiles = await collectDroppedFiles(e.dataTransfer);
+      const files = allFiles.filter(f => /message_\d+\.json$/i.test(f.name));
+      if (files.length) processFiles(files, allFiles);
+      else alert('請拖放 Instagram 匯出的 .zip 檔，或解壓後的根資料夾');
+    });
 
     // ==========================================
     // 雙頭時間拉桿 & 藍色區塊平移功能
@@ -1594,6 +2064,7 @@
         return lb - la;
       });
 
+      const listFrag = document.createDocumentFragment();
       sortedKeys.forEach(key => {
         const meta = chatMeta[key] || { title: key, participants: [] };
         const title = meta.title;
@@ -1627,8 +2098,9 @@
           </div>
         `;
         item.addEventListener('click', () => openChatRoom(key));
-        unifiedChatList.appendChild(item);
+        listFrag.appendChild(item);
       });
+      unifiedChatList.appendChild(listFrag);
     }
 
     chatSearchInput.addEventListener('input', debounce((e) => initUnifiedChatList(e.target.value.trim()), 150));
