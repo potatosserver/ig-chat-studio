@@ -2,12 +2,12 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>IG Chat Studio</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- Google Fonts: Plus Jakarta Sans & Material Symbols -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,7 +100,8 @@
 
     [class~="text-slate-900"], [class~="text-slate-800"], [class~="text-[#262626]"] { color: var(--m3-on-surface) !important; }
     [class~="text-slate-700"], [class~="text-slate-600"] { color: var(--m3-on-surface-variant) !important; }
-    [class~="text-slate-500"], [class~="text-slate-400"], [class~="text-slate-300"] { color: var(--m3-outline) !important; }
+    [class~="text-slate-500"], [class~="text-slate-400"] { color: var(--m3-on-surface-variant) !important; }
+    [class~="text-slate-300"] { color: var(--m3-outline) !important; }
     [class~="text-[#3797f0]"], [class~="text-[#1877f2]"], [class~="text-sky-600"], [class~="text-sky-700"] { color: var(--m3-primary) !important; }
     [class~="text-blue-700"], [class~="text-sky-800"] { color: var(--m3-on-primary-container) !important; }
     [class~="text-rose-600"] { color: var(--m3-error) !important; }
@@ -113,6 +114,13 @@
     [class~="border-sky-200"], [class~="border-rose-200"] { border-color: transparent !important; }
     [class~="divide-slate-50"] > :not([hidden]) ~ :not([hidden]) { border-color: var(--m3-surface-container) !important; }
 
+    [class~="bg-purple-50"] { background-color: var(--m3-tertiary-container) !important; }
+    [class~="text-purple-700"], [class~="text-purple-600"] { color: var(--m3-on-tertiary-container) !important; }
+    [class~="bg-emerald-50"] { background-color: var(--m3-secondary-container) !important; }
+    [class~="text-emerald-700"], [class~="text-emerald-600"] { color: var(--m3-on-secondary-container) !important; }
+    [class~="bg-amber-50"] { background-color: var(--m3-primary-container) !important; }
+    [class~="text-amber-700"], [class~="text-amber-600"] { color: var(--m3-on-primary-container) !important; }
+    [class~="border-purple-100"], [class~="border-emerald-100"], [class~="border-amber-100"] { border-color: transparent !important; }
     /* Cards: tonal, no hard borders, soft elevation */
     #tabContentHome [class~="bg-white"], #roomStatsModal [class~="bg-slate-50"],
     #tutorialModal [class~="bg-slate-50"] {
@@ -228,12 +236,12 @@
       position: absolute; width: 100%; pointer-events: none; appearance: none; -webkit-appearance: none; background: transparent; z-index: 4; margin: 0;
     }
     .range-slider-input::-webkit-slider-thumb {
-      pointer-events: auto; appearance: none; -webkit-appearance: none; width: 12px; height: 44px;
+      pointer-events: auto; appearance: none; -webkit-appearance: none; width: 20px; height: 44px;
       border-radius: 999px; background: var(--m3-primary); border: 3px solid var(--m3-surface-container-lowest);
       cursor: pointer; box-shadow: 0 1px 4px rgba(25,28,32,.3);
     }
     .range-slider-input::-moz-range-thumb {
-      pointer-events: auto; width: 12px; height: 44px; border-radius: 999px;
+      pointer-events: auto; width: 20px; height: 44px; border-radius: 999px;
       background: var(--m3-primary); border: 3px solid var(--m3-surface-container-lowest); cursor: pointer;
     }
 
@@ -243,9 +251,19 @@
       transition: transform 0.12s; touch-action: manipulation;
     }
     .heatmap-cell:hover, .heatmap-cell:active { transform: scale(1.45); z-index: 10; outline: 2px solid var(--m3-primary); outline-offset: 1px; }
-    .heatmap-month { font-size: 10px; font-weight: 700; color: var(--m3-outline); height: 14px; line-height: 14px; white-space: nowrap; }
+    .heatmap-month { position: absolute; top: 0; left: 0; font-size: 10px; font-weight: 700; color: var(--m3-on-surface-variant); height: 14px; line-height: 14px; white-space: nowrap; pointer-events: none; }
+    .heatmap-col { position: relative; padding-top: 16px; }
+    .heatmap-weekday { width: 16px; font-size: 9px; font-weight: 700; color: var(--m3-on-surface-variant); display: flex; flex-col; }
     .heatmap-legend-cell { width: 13px; height: 13px; border-radius: 4px; display: inline-block; }
-    #heatmapGrid { background: var(--m3-surface-container-lowest) !important; border: none !important; border-radius: var(--m3-shape-l) !important; }
+    /* width:max-content so the tonal background spans the full 52-week
+       content; otherwise the background box ends at the visible width and
+       scrolling reveals a hard white edge over the cells. */
+    #heatmapGrid {
+      background: var(--m3-surface-container-low) !important; border: none !important;
+      border-radius: var(--m3-shape-l) !important;
+      width: max-content; min-width: 100%;
+    }
+    #heatmapScrollBox { border-radius: var(--m3-shape-l); }
 
     /* AI key prompt (conversational) */
     .ai-key-card {
@@ -264,6 +282,20 @@
     }
     .ai-key-card button:disabled { opacity: .4; }
 
+    :focus-visible { outline: 3px solid var(--m3-primary); outline-offset: 2px; }
+    button, [role="button"], #navBar, #unifiedChatList { touch-action: manipulation; user-select: none; }
+    .bubble-me, .bubble-other, .bubble-meta, .bubble-ai-analysis { user-select: text; }
+    #btnOpenRoomStats, #btnHistoryClearAi, #btnAiClearMem, #btnExportJson, #btnAiNudgeAction, #btnBackChatList {
+      min-width: 44px; min-height: 44px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+    @media (max-width: 767px) {
+      #chatSearchInput, #unifiedInput, #cfgApiKey, #cfgMyIdentity, .ai-key-card input { font-size: 16px !important; }
+      .m3-segmented button span:not(.material-symbols-outlined) { display: none; }
+      #btnHistoryClearAi, #btnAiClearMem, #btnExportJson { display: none !important; }
+    }
     /* RWD Support */
     @media (max-width: 767px) {
       .mobile-view-list #chatListCol { display: flex !important; width: 100% !important; }
@@ -280,35 +312,35 @@
     }
   </style>
 </head>
-<body class="flex flex-col md:flex-row select-none bg-[#fafafa]">
+<body class="flex flex-col md:flex-row bg-[#fafafa]">
 
   <!-- ============================================== -->
   <!-- 導覽列 -->
   <!-- ============================================== -->
   <nav id="navBar" class="order-2 md:order-1 bg-white border-t md:border-t-0 md:border-r border-[#e5e7eb] z-30 w-full md:w-20 md:h-full shrink-0 flex items-center shadow-xs">
     <div class="flex flex-row md:flex-col justify-around md:justify-evenly items-center w-full h-full py-1 md:py-6 px-1">
-      <button data-tab="home" class="nav-item active flex flex-col items-center justify-center p-2 rounded-2xl text-[#1877f2] hover:bg-slate-50 transition">
-        <span class="material-symbols-outlined text-[26px]">home</span>
+      <button data-tab="home" disabled class="nav-item active opacity-40 flex flex-col items-center justify-center p-2 rounded-2xl text-[#1877f2] hover:bg-slate-50 transition">
+        <span aria-hidden="true" class="material-symbols-outlined text-[26px]">home</span>
         <span class="text-[11px] font-semibold hidden md:block mt-1">首頁</span>
       </button>
 
-      <button data-tab="messages" class="nav-item flex flex-col items-center justify-center p-2 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-50 transition">
-        <span class="material-symbols-outlined text-[26px]">chat_bubble</span>
+      <button data-tab="messages" disabled class="nav-item opacity-40 flex flex-col items-center justify-center p-2 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-50 transition">
+        <span aria-hidden="true" class="material-symbols-outlined text-[26px]">chat_bubble</span>
         <span class="text-[11px] font-medium hidden md:block mt-1">訊息</span>
       </button>
 
-      <button id="btnReupload" title="切換資料夾" class="p-2 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-50 transition flex flex-col items-center">
-        <span class="material-symbols-outlined text-[26px]">folder_open</span>
+      <button id="btnReupload" title="切換資料夾" aria-label="切換資料夾" class="p-2 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-50 transition flex flex-col items-center">
+        <span aria-hidden="true" class="material-symbols-outlined text-[26px]">folder_open</span>
         <span class="text-[11px] font-medium hidden md:block mt-1">資料夾</span>
       </button>
 
-      <button id="btnHelp" title="匯出指南" class="p-2 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-50 transition flex flex-col items-center">
-        <span class="material-symbols-outlined text-[26px]">help</span>
+      <button id="btnHelp" title="匯出指南" aria-label="匯出指南" class="p-2 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-50 transition flex flex-col items-center">
+        <span aria-hidden="true" class="material-symbols-outlined text-[26px]">help</span>
         <span class="text-[11px] font-medium hidden md:block mt-1">幫助</span>
       </button>
 
-      <button id="btnSettings" title="設定" class="p-2 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-50 transition flex flex-col items-center">
-        <span class="material-symbols-outlined text-[26px]">settings</span>
+      <button id="btnSettings" title="設定" aria-label="設定" class="p-2 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-50 transition flex flex-col items-center">
+        <span aria-hidden="true" class="material-symbols-outlined text-[26px]">settings</span>
         <span class="text-[11px] font-medium hidden md:block mt-1">設定</span>
       </button>
     </div>
@@ -320,12 +352,12 @@
   <main id="mainContainer" class="order-1 md:order-2 flex-1 w-full h-full relative overflow-hidden bg-[#fafafa]">
 
     <!-- 上傳提示遮罩 -->
-    <div id="uploadOverlay" class="absolute inset-0 bg-[#fafafa] z-40 flex items-center justify-center p-4">
-      <div class="bg-white border border-[#e5e7eb] rounded-3xl p-8 max-w-md w-full text-center space-y-5 shadow-sm" id="dropZone">
+    <div id="uploadOverlay" class="absolute inset-0 bg-[#fafafa] z-40 flex items-center justify-center p-4 overflow-y-auto smooth-scroll">
+      <div class="bg-white border border-[#e5e7eb] rounded-3xl p-8 max-w-md w-full text-center space-y-5 shadow-sm" id="dropZone" style="margin:auto">
         <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden">
         <input type="file" id="zipInput" accept=".zip,application/zip" class="hidden">
         <div class="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center mx-auto text-[#3797f0]">
-          <span class="material-symbols-outlined text-[36px]">folder_zip</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[36px]">folder_zip</span>
         </div>
         <div>
           <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">載入對話資料</h2>
@@ -333,12 +365,12 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <button id="btnPickZip" class="bg-[#3797f0] hover:bg-[#1877f2] text-white py-3.5 px-2 rounded-2xl text-xs font-bold transition shadow-sm flex flex-col items-center gap-1">
-            <span class="material-symbols-outlined text-[22px]">folder_zip</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[22px]">folder_zip</span>
             選 ZIP 檔
             <span class="text-[10px] font-medium opacity-80">免解壓</span>
           </button>
           <button onclick="document.getElementById('folderInput').click()" class="bg-[#3797f0] hover:bg-[#1877f2] text-white py-3.5 px-2 rounded-2xl text-xs font-bold transition shadow-sm flex flex-col items-center gap-1">
-            <span class="material-symbols-outlined text-[22px]">folder_open</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[22px]">folder_open</span>
             選根資料夾
             <span class="text-[10px] font-medium opacity-80">解壓後的資料夾</span>
           </button>
@@ -348,7 +380,7 @@
             <p id="loaderStage" class="text-xs font-bold text-slate-700">準備中…</p>
             <p id="loaderPct" class="text-xs font-bold text-[#3797f0] font-mono">0%</p>
           </div>
-          <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+          <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100" id="loaderProgressWrap">
             <div id="loaderBar" class="bg-[#3797f0] h-full w-0 transition-all duration-150"></div>
           </div>
           <p id="loaderText" class="text-[11px] text-slate-400">正在讀取…</p>
@@ -357,30 +389,30 @@
       </div>
     </div>
 
-    <div id="mediaNotice" class="hidden absolute bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white text-xs rounded-2xl shadow-xl px-4 py-3 flex items-center gap-3 max-w-[92%]">
+    <div id="mediaNotice" class="hidden absolute bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white text-xs rounded-2xl shadow-xl px-4 py-3 flex flex-wrap items-center justify-center gap-2 max-w-[92%]">
       <span id="mediaNoticeText">圖片尚未載入</span>
       <button id="btnRestoreMedia" class="hidden bg-[#3797f0] hover:bg-[#1877f2] font-bold px-3 py-1.5 rounded-xl shrink-0">恢復圖片</button>
       <button id="btnSupplementMedia" class="bg-[#3797f0] hover:bg-[#1877f2] font-bold px-3 py-1.5 rounded-xl shrink-0">補選 ZIP</button>
       <button id="btnSupplementFolder" class="bg-[#3797f0] hover:bg-[#1877f2] font-bold px-3 py-1.5 rounded-xl shrink-0">補選資料夾</button>
-      <button id="btnDismissMediaNotice" class="text-slate-300 hover:text-white shrink-0" title="關閉">✕</button>
+      <button id="btnDismissMediaNotice" class="text-slate-300 hover:text-white shrink-0 min-w-[44px] min-h-[44px]" title="關閉" aria-label="關閉圖片提示">✕</button>
       <input type="file" id="mediaFolderInput" webkitdirectory directory multiple class="hidden">
       <input type="file" id="mediaZipInput" accept=".zip,application/zip" class="hidden">
     </div>
 
-    <div id="cacheStatus" class="hidden absolute top-3 right-3 z-40 bg-slate-900/85 text-white text-[10px] rounded-full px-3 py-1.5 shadow-lg">快取儲存中…</div>
+    <div id="cacheStatus" role="button" tabindex="0" aria-live="polite" class="hidden absolute top-3 right-3 z-40 bg-slate-900/85 text-white text-[10px] rounded-full px-3 py-1.5 shadow-lg cursor-pointer">快取儲存中…</div>
 
     <!-- -------------------------------------------- -->
     <!-- 1. 首頁 -->
     <!-- -------------------------------------------- -->
-    <section id="tabContentHome" class="absolute inset-0 overflow-y-auto smooth-scroll p-4 md:p-8 space-y-5">
+    <section id="tabContentHome" class="absolute inset-0 overflow-y-auto smooth-scroll p-4 md:p-8"><div class="max-w-6xl mx-auto space-y-5">
       <div class="text-center py-2 border-b border-slate-200/60">
-        <h1 class="text-3xl font-serif italic font-extrabold tracking-wide text-slate-900">𝑰𝑮 𝑪𝒉𝒂𝒕 𝑺𝒕𝒖𝒅𝒊𝒐</h1>
+        <h1 class="text-3xl italic font-extrabold tracking-wide text-slate-900">IG Chat Studio</h1>
       </div>
 
       <div class="bg-white p-4 rounded-3xl border border-[#e5e7eb] shadow-xs space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-1.5 text-slate-800">
-            <span class="material-symbols-outlined text-[20px] text-[#3797f0]">tune</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-[#3797f0]">tune</span>
             <span class="text-xs font-bold">過濾條件</span>
           </div>
           
@@ -405,8 +437,8 @@
           <div class="range-slider-container" id="sliderContainer">
             <div class="range-slider-track"></div>
             <div id="rangeHighlight" class="range-slider-highlight" title="按住拖曳可整體平移時長"></div>
-            <input type="range" id="rangeStart" class="range-slider-input" min="0" max="100" value="0">
-            <input type="range" id="rangeEnd" class="range-slider-input" min="0" max="100" value="100">
+            <input type="range" id="rangeStart" aria-label="時間區間起點" class="range-slider-input" min="0" max="100" value="0">
+            <input type="range" id="rangeEnd" aria-label="時間區間終點" class="range-slider-input" min="0" max="100" value="100">
           </div>
         </div>
       </div>
@@ -436,13 +468,14 @@
             <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">好友訊息量排行</h3>
             <span id="homeMySelfCount" class="text-[11px] bg-slate-100 text-slate-600 px-3 py-0.5 rounded-full font-bold hidden"></span>
           </div>
-          <div class="relative h-72 w-full"><canvas id="senderChart"></canvas></div>
+          <div class="relative h-72 w-full"><canvas id="senderChart" role="img" aria-label="好友訊息量排行圖"></canvas></div>
         </div>
 
         <div class="bg-white p-5 rounded-3xl border border-[#e5e7eb] shadow-xs flex flex-col justify-between">
           <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">24 小時活躍時段分佈</h3>
-          <div class="relative h-72 w-full"><canvas id="hourlyChart"></canvas></div>
+          <div class="relative h-72 w-full"><canvas id="hourlyChart" role="img" aria-label="24 小時活躍時段分佈圖"></canvas></div>
         </div>
+      </div>
       </div>
     </section>
 
@@ -452,7 +485,7 @@
     <section id="tabContentMessages" class="mobile-view-list hidden absolute inset-0 bg-white overflow-hidden flex flex-row">
       <div id="chatListCol" class="h-full flex flex-col bg-white shrink-0 overflow-hidden border-r border-[#e5e7eb]">
         <div class="p-3 border-b border-[#e5e7eb] shrink-0">
-          <input type="text" id="chatSearchInput" placeholder="搜尋好友或群組..." class="w-full bg-[#f2f3f5] rounded-2xl px-4 py-2 text-xs outline-none focus:ring-1 focus:ring-[#3797f0] transition">
+          <input type="search" id="chatSearchInput" aria-label="搜尋好友或群組" placeholder="搜尋好友或群組..." class="w-full bg-[#f2f3f5] rounded-2xl px-4 py-2 text-xs outline-none focus:ring-1 focus:ring-[#3797f0] transition">
         </div>
         <div id="unifiedChatList" class="flex-1 overflow-y-auto smooth-scroll divide-y divide-slate-50 min-h-0"></div>
       </div>
@@ -460,40 +493,40 @@
       <div id="chatRoomCol" class="h-full flex-1 flex flex-col bg-white overflow-hidden relative z-20">
         <div class="px-3.5 py-2.5 border-b border-[#e5e7eb] flex items-center justify-between bg-white shrink-0 z-20 gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <button id="btnBackChatList" class="md:hidden p-1.5 -ml-1 text-slate-700 hover:bg-slate-100 rounded-full shrink-0 transition">
-              <span class="material-symbols-outlined text-[24px]">arrow_back</span>
+            <button id="btnBackChatList" aria-label="返回聊天列表" class="md:hidden p-1.5 -ml-1 text-slate-700 hover:bg-slate-100 rounded-full shrink-0 transition">
+              <span aria-hidden="true" class="material-symbols-outlined text-[24px]">arrow_back</span>
             </button>
             <div id="headerSingleAvatar" class="shrink-0"></div>
             <div class="min-w-0">
-              <h3 id="chatTitleHeader" class="text-sm font-bold text-slate-900 truncate max-w-[120px] sm:max-w-[200px]">選擇聊天室</h3>
+              <h3 id="chatTitleHeader" class="text-sm font-bold text-slate-900 truncate max-w-[38vw] sm:max-w-[240px]">選擇聊天室</h3>
               <p id="chatSubHeader" class="text-[11px] text-slate-400 truncate">0 位成員</p>
             </div>
           </div>
 
           <div class="flex items-center gap-1 shrink-0">
-            <button id="btnOpenRoomStats" title="數據分析" class="w-9 h-9 text-slate-600 hover:text-[#3797f0] rounded-xl hover:bg-slate-100 flex items-center justify-center transition">
-              <span class="material-symbols-outlined text-[20px]">analytics</span>
+            <button id="btnOpenRoomStats" title="數據分析" aria-label="數據分析" class="w-9 h-9 text-slate-600 hover:text-[#3797f0] rounded-xl hover:bg-slate-100 flex items-center justify-center transition">
+              <span aria-hidden="true" class="material-symbols-outlined text-[20px]">analytics</span>
             </button>
-            <button id="btnHistoryClearAi" title="清除 AI 問答紀錄" class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
-              <span class="material-symbols-outlined text-[20px]">delete_sweep</span>
+            <button id="btnHistoryClearAi" title="清除 AI 問答紀錄" aria-label="清除 AI 問答紀錄" class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
+              <span aria-hidden="true" class="material-symbols-outlined text-[20px]">delete_sweep</span>
             </button>
-            <button id="btnAiClearMem" title="清除 AI 對話紀錄" class="hidden w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
-              <span class="material-symbols-outlined text-[20px]">delete_sweep</span>
+            <button id="btnAiClearMem" title="清除 AI 對話紀錄" aria-label="清除 AI 對話紀錄" class="hidden w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
+              <span aria-hidden="true" class="material-symbols-outlined text-[20px]">delete_sweep</span>
             </button>
-            <button id="btnExportJson" title="導出 JSON" class="w-9 h-9 text-slate-500 hover:text-slate-800 rounded-xl hover:bg-slate-100 flex items-center justify-center transition">
-              <span class="material-symbols-outlined text-[20px]">download</span>
+            <button id="btnExportJson" title="導出 JSON" aria-label="導出 JSON" class="w-9 h-9 text-slate-500 hover:text-slate-800 rounded-xl hover:bg-slate-100 flex items-center justify-center transition">
+              <span aria-hidden="true" class="material-symbols-outlined text-[20px]">download</span>
             </button>
-            <button id="btnAiNudgeAction" title="打招呼" class="hidden w-9 h-9 text-slate-600 hover:text-amber-500 rounded-xl hover:bg-slate-100 flex items-center justify-center transition">
-              <span class="material-symbols-outlined text-[20px]">waving_hand</span>
+            <button id="btnAiNudgeAction" title="打招呼" aria-label="打招呼" class="hidden w-9 h-9 text-slate-600 hover:text-amber-500 rounded-xl hover:bg-slate-100 flex items-center justify-center transition">
+              <span aria-hidden="true" class="material-symbols-outlined text-[20px]">waving_hand</span>
             </button>
 
             <div class="m3-segmented flex items-center text-[11px] font-bold ml-1">
               <button id="modeBtnHistory" class="m3-seg-active flex items-center gap-1 transition">
-                <span class="material-symbols-outlined text-[15px]">history</span>
+                <span aria-hidden="true" class="material-symbols-outlined text-[15px]">history</span>
                 <span>歷史</span>
               </button>
               <button id="modeBtnAi" class="flex items-center gap-1 transition">
-                <span class="material-symbols-outlined text-[15px]">smart_toy</span>
+                <span aria-hidden="true" class="material-symbols-outlined text-[15px]">smart_toy</span>
                 <span>AI 模擬</span>
               </button>
             </div>
@@ -511,10 +544,10 @@
 
         <div id="unifiedInputBar" class="p-3 bg-white border-t border-[#e5e7eb] flex items-center gap-2 shrink-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div class="relative flex-1 flex items-center">
-            <textarea id="unifiedInput" rows="1" placeholder="輸入訊息..." class="w-full bg-[#f2f3f5] border-none rounded-2xl px-4 py-2.5 text-xs text-[#262626] outline-none resize-none max-h-24 focus:ring-1 focus:ring-slate-300"></textarea>
+            <textarea id="unifiedInput" aria-label="訊息輸入框" rows="1" placeholder="輸入訊息..." class="w-full bg-[#f2f3f5] border-none rounded-2xl px-4 py-2.5 text-xs text-[#262626] outline-none resize-none max-h-24 focus:ring-1 focus:ring-slate-300"></textarea>
           </div>
           <button id="btnUnifiedSend" class="text-[#3797f0] font-bold text-xs px-3.5 py-2 disabled:opacity-30 transition flex items-center gap-1 shrink-0" disabled>
-            <span id="sendBtnIcon" class="material-symbols-outlined text-[18px]">psychology</span>
+            <span id="sendBtnIcon" aria-hidden="true" class="material-symbols-outlined text-[18px]">psychology</span>
             <span id="sendBtnText">問 AI</span>
           </button>
         </div>
@@ -525,18 +558,18 @@
   <!-- ============================================== -->
   <!-- 彈窗：單一聊天室深度數據分析 (3大元素精準收斂) -->
   <!-- ============================================== -->
-  <div id="roomStatsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-100">
+  <div id="roomStatsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden role="dialog" aria-modal="true">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-slate-100">
       <div class="p-5 border-b border-[#e5e7eb] flex justify-between items-center bg-white shrink-0">
         <div>
           <h3 id="roomStatsModalTitle" class="font-bold text-base text-slate-900 flex items-center gap-2">
-            <span class="material-symbols-outlined text-[#3797f0]">analytics</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[#3797f0]">analytics</span>
             對話分析報告
           </h3>
           <p id="roomStatsModalSub" class="text-xs text-slate-400 mt-0.5"></p>
         </div>
-        <button onclick="document.getElementById('roomStatsModal').classList.add('hidden')" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 transition">
-          <span class="material-symbols-outlined text-[22px]">close</span>
+        <button onclick="document.getElementById('roomStatsModal').classList.add('hidden')" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 transition min-w-[44px] min-h-[44px]" aria-label="關閉">
+          <span aria-hidden="true" class="material-symbols-outlined text-[22px]">close</span>
         </button>
       </div>
 
@@ -545,7 +578,7 @@
         <div class="grid grid-cols-2 gap-3.5">
           <div class="bg-slate-50 border border-slate-200/70 p-4 rounded-2xl">
             <div class="flex items-center gap-1.5 text-sky-700 font-bold text-xs">
-              <span class="material-symbols-outlined text-[18px]">bolt</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">bolt</span>
               <span>破冰重啟話題</span>
             </div>
             <p id="statIcebreakerText" class="text-base font-extrabold text-slate-800 mt-2 truncate">-</p>
@@ -554,7 +587,7 @@
 
           <div class="bg-slate-50 border border-slate-200/70 p-4 rounded-2xl">
             <div class="flex items-center gap-1.5 text-slate-600 font-bold text-xs">
-              <span class="material-symbols-outlined text-[18px]">nights_stay</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">nights_stay</span>
               <span>話題收尾停頓</span>
             </div>
             <p id="statStopperText" class="text-base font-extrabold text-slate-800 mt-2 truncate">-</p>
@@ -565,13 +598,13 @@
         <!-- 3 大元素總量概覽卡片 -->
         <div class="bg-slate-50 border border-slate-200/70 p-4 rounded-2xl space-y-2.5">
           <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-[17px] text-[#3797f0]">perm_media</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[17px] text-[#3797f0]">perm_media</span>
             分享與媒體內容統計 (3大類別)
           </h4>
           <div class="grid grid-cols-3 gap-2.5 text-center">
             <div class="bg-white p-3 rounded-xl border border-slate-200/60 shadow-2xs">
               <span class="text-[11px] font-bold text-purple-600 block flex items-center justify-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">movie</span>
+                <span aria-hidden="true" class="material-symbols-outlined text-[14px]">movie</span>
                 短影音與貼文
               </span>
               <span id="roomTotalReelsPosts" class="text-lg font-black text-slate-800 mt-1 block">0</span>
@@ -579,7 +612,7 @@
             </div>
             <div class="bg-white p-3 rounded-xl border border-slate-200/60 shadow-2xs">
               <span class="text-[11px] font-bold text-emerald-600 block flex items-center justify-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">image</span>
+                <span aria-hidden="true" class="material-symbols-outlined text-[14px]">image</span>
                 影音媒體
               </span>
               <span id="roomTotalMedia" class="text-lg font-black text-slate-800 mt-1 block">0</span>
@@ -587,7 +620,7 @@
             </div>
             <div class="bg-white p-3 rounded-xl border border-slate-200/60 shadow-2xs">
               <span class="text-[11px] font-bold text-amber-600 block flex items-center justify-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">link</span>
+                <span aria-hidden="true" class="material-symbols-outlined text-[14px]">link</span>
                 外部網址
               </span>
               <span id="roomTotalLinks" class="text-lg font-black text-slate-800 mt-1 block">0</span>
@@ -602,7 +635,7 @@
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
           <h4 class="text-xs font-bold text-slate-800 mb-2">發言量比例分佈</h4>
           <div class="relative h-60 w-full flex items-center justify-center">
-            <canvas id="roomPieChart"></canvas>
+            <canvas id="roomPieChart" role="img" aria-label="發言量比例分佈圖"></canvas>
           </div>
         </div>
 
@@ -629,14 +662,14 @@
         <!-- 各成員風格與影音分享明細 -->
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70 space-y-3">
           <h4 class="text-xs font-bold text-slate-800">各成員發言風格與分享習慣</h4>
-          <div id="roomPersonaContainer" class="space-y-3"></div>
+          <div id="roomPersonaContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
         </div>
 
         <!-- 24 小時傳送時段分佈 -->
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
           <h4 class="text-xs font-bold text-slate-800 mb-2">24 小時傳送時段分佈</h4>
           <div class="relative h-56 w-full">
-            <canvas id="roomTimeChart"></canvas>
+            <canvas id="roomTimeChart" role="img" aria-label="24 小時傳送時段分佈圖"></canvas>
           </div>
         </div>
       </div>
@@ -644,15 +677,15 @@
   </div>
 
   <!-- 教學彈窗 -->
-  <div id="tutorialModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl border border-slate-100">
+  <div id="tutorialModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden role="dialog" aria-modal="true">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl border border-slate-100">
       <div class="p-4 border-b border-[#e5e7eb] flex justify-between items-center">
         <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-[#3797f0]">help</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[#3797f0]">help</span>
           Instagram 對話紀錄匯出指引
         </h3>
-        <button onclick="document.getElementById('tutorialModal').classList.add('hidden')" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 transition">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button onclick="document.getElementById('tutorialModal').classList.add('hidden')" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 transition min-w-[44px] min-h-[44px]" aria-label="關閉">
+          <span aria-hidden="true" class="material-symbols-outlined text-[20px]">close</span>
         </button>
       </div>
 
@@ -661,7 +694,7 @@
           <span>前往 Instagram 官方帳戶中心：</span>
           <a href="https://accountscenter.instagram.com/info_and_permissions/dyi/" target="_blank" class="bg-[#3797f0] text-white px-3 py-1.5 rounded-xl font-bold hover:bg-[#1877f2] transition inline-flex items-center gap-1">
             <span>前往</span>
-            <span class="material-symbols-outlined text-[14px]">open_in_new</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[14px]">open_in_new</span>
           </a>
         </div>
 
@@ -669,37 +702,37 @@
           <div class="space-y-1.5 border-b border-slate-100 pb-3">
             <h4 class="font-bold text-slate-900">1. 點擊「建立匯出檔案」</h4>
             <div class="bg-slate-100 rounded-xl overflow-hidden aspect-video flex items-center justify-center text-slate-400">
-              <img src="img/img1.png" onerror="this.parentElement.innerHTML='<span class=\'p-4\'>[img/img1.png]</span>'" class="w-full h-full object-cover">
+              <img src="img/img1.png" alt="匯出步驟截圖" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'p-4 text-xs\'>截圖載入失敗，請照文字步驟操作</span>'" class="w-full h-full object-contain">
             </div>
           </div>
           <div class="space-y-1.5 border-b border-slate-100 pb-3">
             <h4 class="font-bold text-slate-900">2. 選擇對應的 IG 帳號</h4>
             <div class="bg-slate-100 rounded-xl overflow-hidden aspect-video flex items-center justify-center text-slate-400">
-              <img src="img/img2.png" onerror="this.parentElement.innerHTML='<span class=\'p-4\'>[img/img2.png]</span>'" class="w-full h-full object-cover">
+              <img src="img/img2.png" alt="匯出步驟截圖" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'p-4 text-xs\'>截圖載入失敗，請照文字步驟操作</span>'" class="w-full h-full object-contain">
             </div>
           </div>
           <div class="space-y-1.5 border-b border-slate-100 pb-3">
             <h4 class="font-bold text-slate-900">3. 匯出目的地選擇「匯出到裝置」</h4>
             <div class="bg-slate-100 rounded-xl overflow-hidden aspect-video flex items-center justify-center text-slate-400">
-              <img src="img/img3.png" onerror="this.parentElement.innerHTML='<span class=\'p-4\'>[img/img3.png]</span>'" class="w-full h-full object-cover">
+              <img src="img/img3.png" alt="匯出步驟截圖" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'p-4 text-xs\'>截圖載入失敗，請照文字步驟操作</span>'" class="w-full h-full object-contain">
             </div>
           </div>
           <div class="space-y-1.5 border-b border-slate-100 pb-3">
             <h4 class="font-bold text-slate-900">4. 自訂資訊只勾選「訊息」、格式務必選「JSON」</h4>
             <div class="bg-slate-100 rounded-xl overflow-hidden aspect-video flex items-center justify-center text-slate-400">
-              <img src="img/img4.png" onerror="this.parentElement.innerHTML='<span class=\'p-4\'>[img/img4.png]</span>'" class="w-full h-full object-cover">
+              <img src="img/img4.png" alt="匯出步驟截圖" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'p-4 text-xs\'>截圖載入失敗，請照文字步驟操作</span>'" class="w-full h-full object-contain">
             </div>
           </div>
           <div class="space-y-1.5 border-b border-slate-100 pb-3">
             <h4 class="font-bold text-slate-900">5. 點擊「開始匯出」並輸入密碼驗證</h4>
             <div class="bg-slate-100 rounded-xl overflow-hidden aspect-video flex items-center justify-center text-slate-400">
-              <img src="img/img5.png" onerror="this.parentElement.innerHTML='<span class=\'p-4\'>[img/img5.png]</span>'" class="w-full h-full object-cover">
+              <img src="img/img5.png" alt="匯出步驟截圖" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'p-4 text-xs\'>截圖載入失敗，請照文字步驟操作</span>'" class="w-full h-full object-contain">
             </div>
           </div>
           <div class="space-y-1.5">
             <h4 class="font-bold text-slate-900">6. 等待 Email 下載通知、解壓縮後選取整個匯出資料夾（或 messages／inbox）</h4>
             <div class="bg-slate-100 rounded-xl overflow-hidden aspect-video flex items-center justify-center text-slate-400">
-              <img src="img/img6.png" onerror="this.parentElement.innerHTML='<span class=\'p-4\'>[img/img6.png]</span>'" class="w-full h-full object-cover">
+              <img src="img/img6.png" alt="匯出步驟截圖" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'p-4 text-xs\'>截圖載入失敗，請照文字步驟操作</span>'" class="w-full h-full object-contain">
             </div>
           </div>
         </div>
@@ -712,15 +745,15 @@
   </div>
 
   <!-- 設定彈窗 -->
-  <div id="settingsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+  <div id="settingsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden role="dialog" aria-modal="true">
+    <div class="bg-white rounded-3xl max-w-sm w-full max-h-[90dvh] overflow-y-auto smooth-scroll p-6 space-y-4 shadow-2xl">
       <div class="flex justify-between items-center border-b border-[#e5e7eb] pb-3">
         <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-slate-700">settings</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-slate-700">settings</span>
           系統設定
         </h3>
-        <button onclick="document.getElementById('settingsModal').classList.add('hidden')" class="p-1 rounded-full text-slate-400 hover:bg-slate-100">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button onclick="document.getElementById('settingsModal').classList.add('hidden')" class="p-1 rounded-full text-slate-400 hover:bg-slate-100 min-w-[44px] min-h-[44px]" aria-label="關閉">
+          <span aria-hidden="true" class="material-symbols-outlined text-[20px]">close</span>
         </button>
       </div>
 
@@ -728,10 +761,6 @@
         <div>
           <label class="block font-bold text-slate-700 mb-1">Gemini API Key</label>
           <input type="password" id="cfgApiKey" placeholder="貼上 API Key" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-[#3797f0]">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">指定模型</label>
-          <input type="text" value="gemini-3.5-flash-lite" disabled class="w-full bg-slate-100 text-slate-400 rounded-xl px-3 py-2 text-xs font-mono">
         </div>
         <div>
           <label class="block font-bold text-slate-700 mb-1">本人身分校正</label>
@@ -762,7 +791,7 @@
 
   <script>
     // 版本字串：每次改版更新，讓使用者能在設定裡確認是不是最新版
-    const APP_VERSION = 'v2026.12.26-7';
+    const APP_VERSION = 'v2026.12.26-8';
     document.getElementById('appVersion').innerText = APP_VERSION;
     // 強制更新：只清 Cache Storage + 繞過 HTTP 快取重新載入，不動 IndexedDB 對話/圖片資料
     document.getElementById('btnForceUpdate').addEventListener('click', async () => {
@@ -962,15 +991,16 @@
         return { kind: 'like', emoji: '❤️', actor: (m[1] || msg.sender || '').trim() };
       if ((m = c.match(/^(?:(.+?)\s+)?reacted\s+(.+?)\s+to (a|your) message\.?$/i)))
         return { kind: 'react', emoji: m[2].trim(), actor: (m[1] || msg.sender || '').trim(), toMine: m[3].toLowerCase() === 'your' };
-      if ((m = c.match(/^(?:(.+?)\s+)?added a sticker to your message/i)))
+      if ((m = c.match(/^(?:(.+?)\s+)?added a sticker to your message\.?(?:\s+Update your app.*)?$/i)))
         return { kind: 'sticker_reaction', emoji: '🏷️', actor: (m[1] || msg.sender || '').trim(), toMine: true };
       if (/對(你|您)的訊息(按了讚|做出了反應|按讚)/.test(c) || /按了讚$/.test(c))
         return { kind: 'like', emoji: '❤️', actor: msg.sender || '' };
-      if ((m = c.match(/^(?:(.+?)\s+)?sent a doodle/i)))
+      if ((m = c.match(/^(?:(.+?)\s+)?sent a doodle\.?(?:\s+Update your app.*)?$/i)))
         return { kind: 'doodle', actor: (m[1] || msg.sender || '').trim() };
       if (/wasn't notified about this message because they're in quiet mode/i.test(c))
         return { kind: 'quiet', actor: msg.sender || '' };
-      if (/changed the (theme|group photo)|created the group chat|added .+ to the group|left the group|set (your|their own|.+?) nickname|changed the group name|named the group|加入了群組|退出了群組|移除了.+|已將.+設為|更改了群組|建立了群組/i.test(c))
+      if (/^(?:.+?\s+)?(?:changed the (?:theme|group photo|group name)(?: to .+)?|created the group chat|added .+ to the group|left the group|set (?:your|their own|.+?) nickname(?: to .+)?|set the nickname for .+ to .+|named the group(?: .+)?)\.?$/i.test(c)
+          || /^(?:.+)?(?:加入了群組|退出了群組|移除了.+|已將.+設為.+|更改了群組.+|建立了群組.*)$/.test(c))
         return { kind: 'admin', actor: msg.sender || '' };
       return null;
     }
@@ -1054,6 +1084,14 @@
     const isSystemMsg = (m) => !!m?.system;
     const visibleMsgs = (msgs) => msgs.filter(m => !m.systemMerged);
     const realMsgs = (msgs) => msgs.filter(m => !m.system);
+    let visibleCache = { key: null, list: null, srcLength: -1 };
+    function visibleCacheFor(key) {
+      const src = chatMap[key] || [];
+      if (visibleCache.key !== key || visibleCache.srcLength !== src.length) {
+        visibleCache = { key, list: visibleMsgs(src), srcLength: src.length };
+      }
+      return visibleCache.list;
+    }
     // === SYSTEM MSG END ===
 
     function formatCallDuration(sec) {
@@ -1086,9 +1124,10 @@
     // 狀態管理與並發佇列
     // ==========================================
     let allMessages = [];
-    let chatMap = {};      // key -> messages（與 allMessages 共用同一批物件）
-    let chatMeta = {};     // key -> { key, title, participants[] }
+    let chatMap = Object.create(null);      // key -> messages（與 allMessages 共用同一批物件）
+    let chatMeta = Object.create(null);     // key -> { key, title, participants[] }
     let directChatCache = {};
+    let chatSummaryCache = new Map();  // key -> {count,lastMsg}，列表搜尋不重掃全量
     let mediaByBasename = {};   // 匯出資料夾裡的實際媒體 File，依檔名索引
     const mediaObjectUrls = new Map();       // File -> object URL
     const mediaBlobUrls = new Map();         // uri -> object URL（IndexedDB Blob）
@@ -1114,6 +1153,7 @@
 
     let aiGroupMembers = [];
     let systemPromptBase = '';
+    const systemPromptByChat = new Map();
 
     const MAX_CONCURRENT_AI = 3;
     const activeAiTasks = new Map();
@@ -1145,6 +1185,8 @@
           res(db);
         };
         req.onerror = (e) => rej(e);
+        req.onblocked = () => rej(new Error('IndexedDB 被其他分頁擋住，請關閉其他分頁後重整'));
+        setTimeout(() => rej(new Error('IndexedDB 開啟逾時')), 10000);
       });
     }
     function closeAllDbConnections() {
@@ -1153,12 +1195,15 @@
     }
 
     async function dbPut(store, key, val) {
+      const gen = cacheGeneration;
       const db = await openDB();
+      if (gen !== cacheGeneration) { db.close(); return; }
       return new Promise((res, rej) => {
         const tx = db.transaction(store, "readwrite");
         tx.objectStore(store).put(val, key);
         tx.oncomplete = () => { db.close(); res(); };
         tx.onerror = (e) => { db.close(); rej(e); };
+        tx.onabort = (e) => { db.close(); rej(e); };
       });
     }
 
@@ -1169,6 +1214,7 @@
         const req = tx.objectStore(store).get(key);
         req.onsuccess = () => { db.close(); res(req.result); };
         req.onerror = (e) => { db.close(); rej(e); };
+        tx.onabort = (e) => { db.close(); rej(e); };
       });
     }
 
@@ -1178,13 +1224,16 @@
         const req = db.transaction(store, "readonly").objectStore(store).getAllKeys();
         req.onsuccess = () => { db.close(); res(req.result || []); };
         req.onerror = (e) => { db.close(); rej(e); };
+        req.onabort = (e) => { db.close(); rej(e); };
       });
     }
 
     // 批次存圖片 Blob；配額不足時整批失敗回傳 false，由呼叫端降級提示補選資料夾
     async function dbPutMediaBatch(entries) {
       if (!entries.length) return true;
+      const gen = cacheGeneration;
       const db = await openDB();
+      if (gen !== cacheGeneration) { db.close(); return false; }
       return new Promise((res) => {
         const tx = db.transaction("media", "readwrite");
         const store = tx.objectStore("media");
@@ -1204,7 +1253,11 @@
 
     // 由 allMessages 衍生 chatMap（同一批物件，不複製），快取只存一份
     function deriveChatMap(presorted = false) {
-      chatMap = {};
+      chatMap = Object.create(null);
+      chatSummaryCache = new Map();
+      visibleCache = { key: null, list: null, srcLength: -1 };
+      catchphraseCache.clear();
+      systemPromptByChat.clear();
       for (const m of allMessages) {
         m.date = new Date(m.timestamp_ms);
         if (!chatMap[m.chat]) chatMap[m.chat] = [];
@@ -1228,10 +1281,18 @@
       const msgs = Array.isArray(cached.messages) ? cached.messages
                  : Array.isArray(cached.allMessages) ? cached.allMessages : null;
       if (!msgs || !msgs.length) return false;
-      if (!msgs.every(m => m && typeof m.chat === 'string' && isFinite(m.timestamp_ms))) return false;
+      if (!msgs.every(m => m && typeof m.chat === 'string' && isFinite(m.timestamp_ms)
+          && typeof m.sender === 'string' && (m.content == null || typeof m.content === 'string'))) return false;
       allMessages = msgs;
-      chatMeta = (cached.chats && typeof cached.chats === 'object') ? cached.chats : {};
-      myIdentity = cached.myIdentity || '';
+      chatMeta = Object.create(null);
+      if (cached.chats && typeof cached.chats === 'object') {
+        for (const [k, v] of Object.entries(cached.chats)) {
+          if (v && typeof v === 'object') chatMeta[k] = {
+            key: k, title: typeof v.title === 'string' ? v.title : k,
+            participants: Array.isArray(v.participants) ? v.participants.filter(x => typeof x === 'string') : [] };
+        }
+      }
+      myIdentity = localStorage.getItem('IG_STUDIO_MY_IDENTITY') || cached.myIdentity || '';
       mergeSystemReactions(allMessages, myIdentity);
       deriveChatMap();
       rebuildDirectChatCache();
@@ -1319,7 +1380,11 @@
     function mediaSyncUrl(uri) {
       if (!uri) return null;
       if (/^https?:\/\//i.test(uri)) return uri;  // CDN 網址直接當 src，失敗時退回佔位
-      if (mediaBlobUrls.has(uri)) return mediaBlobUrls.get(uri);
+      if (mediaBlobUrls.has(uri)) {
+        const url = mediaBlobUrls.get(uri);
+        mediaBlobUrls.delete(uri); mediaBlobUrls.set(uri, url);  // LRU 命中刷新
+        return url;
+      }
       const file = findMediaFile(uri);
       if (!file) return null;
       if (!mediaObjectUrls.has(file)) mediaObjectUrls.set(file, URL.createObjectURL(file));
@@ -1331,16 +1396,17 @@
       const sync = mediaSyncUrl(uri);
       if (sync) return sync;
       if (mediaCacheKeys.has(uri)) {
-        try {
-          const blob = await dbGet("media", uri);
-          if (blob) {
+        if (!zipMediaInflight.has(uri)) {
+          zipMediaInflight.set(uri, (async () => {
+            const blob = await dbGet("media", uri);
+            if (!blob) { mediaCacheKeys.delete(uri); return null; }
             const url = URL.createObjectURL(blob);
             mediaBlobUrls.set(uri, url);
             trimMediaBlobUrls();
             return url;
-          }
-          mediaCacheKeys.delete(uri);
-        } catch { /* 落到 ZIP */ }
+          })().finally(() => zipMediaInflight.delete(uri)));
+        }
+        try { const url = await zipMediaInflight.get(uri); if (url) return url; } catch { /* 落到 ZIP */ }
       }
       const entry = findZipMediaEntry(uri);
       if (!entry || !zipSourceFile) return null;
@@ -1498,6 +1564,7 @@
         await new Promise(r => setTimeout(r, 250));  // 讓出主執行緒，不跟操作搶資源
       }
       persistRunning = false;
+      if (persistQueue.length) runPersistQueue();  // 交棒：reset 後入列的新項目不擱淺
     }
 
     function countDisplayableImages() {
@@ -1550,9 +1617,9 @@
           const blob = it.file || await extractZipEntryBlob(zipSourceFile, it.entry);
           batch.push([it.uri, blob]);
           batchBytes += blob.size || 0;
-        } catch { /* 單檔解不出跳過，不中斷整批 */ }
-        bulkPersist.done++;
-        storedBytes += it.size || 0;
+          bulkPersist.done++;
+          storedBytes += blob.size || 0;
+        } catch { bulkPersist.failedCount = (bulkPersist.failedCount || 0) + 1; }
         if (storedBytes > byteBudget) { bulkPersist.failed = true; break; }
         if (batch.length >= 20 || batchBytes >= 8 * 1048576) {
           if (!await flush()) { bulkPersist.failed = true; break; }
@@ -1592,12 +1659,16 @@
       if (mode === 'hidden' || mode === 'storing') { notice.classList.add('hidden'); return; }
       const text = document.getElementById('mediaNoticeText');
       const btnRestore = document.getElementById('btnRestoreMedia');
+      const btnSupZip = document.getElementById('btnSupplementMedia');
+      const btnSupFolder = document.getElementById('btnSupplementFolder');
       if (mode === 'restore') {
         text.innerText = `有 ${(total - ok).toLocaleString()} 張圖片尚未載入，點「恢復圖片」授權讀取已記住的 ZIP 即可顯示（不用重新選檔）`;
         btnRestore.classList.remove('hidden');
+        btnSupZip.classList.add('hidden'); btnSupFolder.classList.add('hidden');
       } else {
         text.innerText = `有 ${(total - ok).toLocaleString()} 張圖片尚未載入，補選匯出 ZIP 或資料夾即可顯示（不用重新解析）`;
         btnRestore.classList.add('hidden');
+        btnSupZip.classList.remove('hidden'); btnSupFolder.classList.remove('hidden');
       }
       notice.classList.remove('hidden');
     }
@@ -1709,17 +1780,20 @@
 
       if (members.length === 1) return members[0];
       if (members.length > 1) {
-        const lastSpeaker = [...pool].reverse().find(m => m.sender && m.sender !== myIdentity && m.sender !== 'Meta AI');
+        let lastSpeaker = null;
+        for (let i = pool.length - 1; i >= 0; i--) {
+          if (pool[i].sender && pool[i].sender !== myIdentity && pool[i].sender !== 'Meta AI') { lastSpeaker = pool[i]; break; }
+        }
         return lastSpeaker ? lastSpeaker.sender : members[0];
       }
       return chatTitleOf(chatKey);
     }
 
     const AVATAR_COLORS = [
-      '#0284c7', '#2563eb', '#4f46e5', '#7c3aed', '#9333ea', '#c026d3',
-      '#db2777', '#e11d48', '#ea580c', '#d97706', '#ca8a04', '#65a30d',
-      '#16a34a', '#059669', '#0d9488', '#0891b2', '#475569', '#64748b',
-      '#f43f5e', '#ec4899', '#8b5cf6', '#3b82f6', '#10b981', '#f59e0b'
+      '#0369a1', '#1d4ed8', '#4338ca', '#6d28d9', '#7e22ce', '#a21caf',
+      '#be185d', '#be123c', '#c2410c', '#b45309', '#a16207', '#4d7c0f',
+      '#15803d', '#047857', '#0f766e', '#0e7490', '#475569', '#526173',
+      '#be123c', '#be185d', '#7c3aed', '#2563eb', '#047857', '#b45309'
     ];
 
     function getAvatarColor(name) {
@@ -1748,7 +1822,7 @@
     // ==========================================
     window.addEventListener('DOMContentLoaded', async () => {
       if (!localStorage.getItem('IG_STUDIO_TUTORIAL_SEEN')) {
-        document.getElementById('tutorialModal').classList.remove('hidden');
+        openModal('tutorialModal');
       }
       if (localStorage.getItem('GEMINI_API_KEY')) {
         document.getElementById('cfgApiKey').value = localStorage.getItem('GEMINI_API_KEY');
@@ -1777,20 +1851,39 @@
 
     function activateStudio() {
       document.getElementById('uploadOverlay').classList.add('hidden');
+      document.querySelectorAll('.nav-item').forEach(b => { b.disabled = false; b.classList.remove('opacity-40'); });
+      if (!currentChatKey) switchMode(currentMode);
       setupTimeSliderBounds();
       initSliderDrag();
       // 圖表與列表分幀渲染，不和解析結果擠在同一幀凍結畫面
       requestAnimationFrame(() => {
-        updateHomeCharts();
+        try { updateHomeCharts(); } catch {}
         requestAnimationFrame(() => { initUnifiedChatList(); updateMediaNotice(); });
       });
     }
 
+    function showSnackbar(text, isError = false) {
+      let bar = document.getElementById('snackbar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'snackbar';
+        bar.setAttribute('role', 'status');
+        bar.setAttribute('aria-live', 'polite');
+        bar.className = 'hidden absolute bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[60] text-white text-xs font-bold rounded-full shadow-xl px-5 py-3 max-w-[92%] text-center';
+        document.getElementById('mainContainer').appendChild(bar);
+      }
+      bar.style.background = isError ? 'var(--m3-error)' : 'var(--m3-inverse-surface)';
+      bar.innerText = text;
+      bar.classList.remove('hidden');
+      clearTimeout(bar._timer);
+      bar._timer = setTimeout(() => bar.classList.add('hidden'), isError ? 6000 : 3500);
+    }
     function setCacheStatus(text) {
       const el = document.getElementById('cacheStatus');
       if (!el) return;
       if (!text) { el.classList.add('hidden'); return; }
       el.innerText = text;
+      el.style.pointerEvents = bulkPersist?.running ? 'auto' : 'none';
       el.classList.remove('hidden');
     }
 
@@ -1825,14 +1918,48 @@
       });
     });
 
-    document.getElementById('btnHelp').addEventListener('click', () => document.getElementById('tutorialModal').classList.remove('hidden'));
+    // 彈窗：Esc / 點背景關閉、焦點移入與還原、Tab 不跑出彈窗
+    let modalReturnFocus = null;
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      modalReturnFocus = document.activeElement;
+      modal.classList.remove('hidden');
+      modal.querySelector('button, input, [tabindex]')?.focus();
+    }
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+      modalReturnFocus?.focus?.();
+    }
+    for (const modalId of ['roomStatsModal', 'tutorialModal', 'settingsModal']) {
+      const modal = document.getElementById(modalId);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(modalId); });
+      modal.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab') return;
+        const focusables = [...modal.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href], [tabindex="0"]')]
+          .filter(el => el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      for (const modalId of ['roomStatsModal', 'tutorialModal', 'settingsModal']) {
+        document.getElementById(modalId).classList.add('hidden');
+      }
+      tagSuggestBox.classList.add('hidden');
+    });
+    document.getElementById('btnHelp').addEventListener('click', () => openModal('tutorialModal'));
+    document.querySelector('#tutorialModal button[aria-label="關閉"]').addEventListener('click', () =>
+      localStorage.setItem('IG_STUDIO_TUTORIAL_SEEN', 'true'));
     document.getElementById('btnConfirmTutorial').addEventListener('click', () => {
       localStorage.setItem('IG_STUDIO_TUTORIAL_SEEN', 'true');
       document.getElementById('tutorialModal').classList.add('hidden');
     });
     document.getElementById('btnSettings').addEventListener('click', () => {
       document.getElementById('cfgMyIdentity').value = myIdentity;
-      document.getElementById('settingsModal').classList.remove('hidden');
+      openModal('settingsModal');
       refreshCacheUsage();
     });
     document.getElementById('cfgApiKey').addEventListener('change', (e) => localStorage.setItem('GEMINI_API_KEY', e.target.value.trim()));
@@ -1841,7 +1968,7 @@
       if (val) {
         myIdentity = val;
         localStorage.setItem('IG_STUDIO_MY_IDENTITY', val);
-        alert(`本人身分已校正為：${myIdentity}`);
+        showSnackbar(`本人身分已校正為：${myIdentity}`);
         await saveArchive();
         updateHomeCharts();
       }
@@ -1850,8 +1977,9 @@
     async function refreshCacheUsage() {
       const el = document.getElementById('cacheUsageText');
       if (!el) return;
-      const imgTotal = referencedImageUris().size;
-      const imgStored = [...referencedImageUris()].filter(u => mediaCacheKeys.has(u)).length;
+      const imgUris = referencedImageUris();
+      const imgTotal = imgUris.size;
+      const imgStored = [...imgUris].filter(u => mediaCacheKeys.has(u)).length;
       const parts = [
         `訊息 ${allMessages.length.toLocaleString()} 則`,
         `對話 ${Object.keys(chatMap).length.toLocaleString()} 個`,
@@ -1869,18 +1997,10 @@
       el.innerText = parts.join(' · ');
     }
 
-    function deleteCacheDatabase() {
-      return new Promise((resolve) => {
-        closeAllDbConnections();
-        let settled = false;
-        const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
-        const req = indexedDB.deleteDatabase(DB_NAME);
-        req.onsuccess = () => done(true);
-        req.onerror = () => done(false);
-        // 還有其他分頁開著連線時會 blocked：等一下，逾時改走清空各 store 的備援
-        req.onblocked = () => setTimeout(() => done(false), 3000);
-        setTimeout(() => done(false), 6000);
-      });
+    // 只清空 stores，不 deleteDatabase：blocked 的 delete request 會 pending，
+    // 之後其他分頁關閉時可能把使用者剛重新匯入的資料庫刪掉。
+    async function deleteCacheDatabase() {
+      try { await clearAllStoresFallback(); return true; } catch { return false; }
     }
 
     async function clearAllStoresFallback() {
@@ -1904,8 +2024,8 @@
       mediaBlobUrls.clear();
       zipMediaInflight.clear();
       allMessages = [];
-      chatMap = {};
-      chatMeta = {};
+      chatMap = Object.create(null);
+      chatMeta = Object.create(null);
       directChatCache = {};
       mediaByBasename = {};
       zipMediaByBasename = {};
@@ -1919,6 +2039,10 @@
       mediaCacheKeys = new Set();
       mediaCacheIncomplete = false;
       currentChatKey = '';
+      visibleCache = { key: null, list: null, srcLength: -1 };
+      catchphraseCache.clear();
+      systemPromptByChat.clear();
+      aiHistoryChains.clear();
       currentMode = 'history';
       historyRenderStartIndex = 0;
       aiGroupMembers = [];
@@ -1969,7 +2093,7 @@
         ? '快取資料已清除，請重新選 ZIP 或資料夾載入。'
         : '清除未完全成功（可能有其他分頁開著），請關閉其他分頁後再試一次。';
       refreshCacheUsage();
-      if (deleted) { document.getElementById('settingsModal').classList.add('hidden'); alert('快取資料已清除。Gemini API Key 與本人身分設定已保留，請重新選 ZIP 或資料夾載入。'); }
+      if (deleted) { document.getElementById('settingsModal').classList.add('hidden'); showSnackbar('快取資料已清除。Gemini API Key 與本人身分設定已保留，請重新選 ZIP 或資料夾載入。'); }
     });
     document.getElementById('btnReupload').addEventListener('click', () => {
       document.getElementById('loaderBox').classList.add('hidden');
@@ -1984,7 +2108,7 @@
         zipSourceFile = file;
         indexZipMediaEntries(entries);
         if (handle) await saveZipHandle(handle);
-      } catch (err) { console.error(err); alert('ZIP 讀取失敗：' + err.message); return; }
+      } catch (err) { console.error(err); showSnackbar('ZIP 讀取失敗：' + err.message, true); return; }
       mediaNoticeDismissed = false;
       localStorage.removeItem('IG_STUDIO_MEDIA_NOTICE_DISMISSED');
       updateMediaNotice();
@@ -2002,7 +2126,7 @@
     document.getElementById('btnRestoreMediaSettings').addEventListener('click', async () => {
       const ok = await restoreMediaFromHandle(true);
       if (ok) document.getElementById('settingsModal').classList.add('hidden');
-      else { alert('無法恢復（授權被拒或檔案已移動），請補選 ZIP 或資料夾。'); refreshCacheUsage(); }
+      else { showSnackbar('無法恢復（授權被拒或檔案已移動），請補選 ZIP 或資料夾。', true); refreshCacheUsage(); }
     });
     document.getElementById('btnDismissMediaNotice').addEventListener('click', () => {
       mediaNoticeDismissed = true;  // 記住選擇，不再每次重載都跳（設定裡仍可恢復）
@@ -2025,8 +2149,12 @@
         persistAllReferencedMedia();  // 有來源就開始存影片/語音
       }
     });
-    document.getElementById('cacheStatus').addEventListener('click', () => {
+    const stopBulkPersist = () => {
       if (bulkPersist?.running) { bulkPersistCancel = true; setCacheStatus('正在停止圖片儲存…'); }
+    };
+    document.getElementById('cacheStatus').addEventListener('click', stopBulkPersist);
+    document.getElementById('cacheStatus').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stopBulkPersist(); }
     });
 
     // IG 匯出常見 latin1 mojibake（UTF-8 位元組被當 latin1 字元）。
@@ -2099,6 +2227,8 @@
         cdSize = zipU64(z64, 40);
         cdOffset = zipU64(z64, 48);
       }
+      if (!(cdOffset >= 0) || !(cdSize >= 0) || cdOffset + cdSize > file.size) throw new Error('ZIP 目錄範圍超出檔案大小，檔案可能損壞');
+      if (total > 200000) throw new Error('ZIP 檔案數量異常（' + total + '），已中止');
       const cd = new Uint8Array(await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer());
       const entries = [];
       let off = 0;
@@ -2133,6 +2263,9 @@
     }
     // 解出單一 entry 為 Blob（不整包解壓；store 直接 slice 零複製成本低）
     async function extractZipEntryBlob(file, entry) {
+      if (entry.flags & 1) throw new Error('ZIP 已加密，無法讀取：' + entry.name);
+      if (entry.size > 512 * 1048576) throw new Error('ZIP 單檔解壓後過大，已中止：' + entry.name);
+      if (!(entry.localOffset >= 0) || entry.localOffset + 30 > file.size) throw new Error('ZIP entry 位置超出檔案：' + entry.name);
       const head = new Uint8Array(await file.slice(entry.localOffset, entry.localOffset + 30).arrayBuffer());
       if (zipU32(head, 0) !== 0x04034b50) throw new Error('ZIP local header 損壞：' + entry.name);
       const dataStart = entry.localOffset + 30 + zipU16(head, 26) + zipU16(head, 28);
@@ -2159,6 +2292,7 @@
       document.getElementById('loaderStage').innerText = st;
       document.getElementById('loaderPct').innerText = Math.round(pc) + '%';
       document.getElementById('loaderBar').style.width = Math.min(100, pc) + '%';
+      document.getElementById('loaderProgressWrap')?.setAttribute('aria-valuenow', String(Math.round(Math.min(100, Math.max(0, pc)))));
       document.getElementById('loaderText').innerText = dt || '';
     }
     function showLoader() {
@@ -2199,7 +2333,8 @@
             } else {
               jobs = files.map(f => ({ path: f.webkitRelativePath || f.name, file: f }));
             }
-            const allMessages = [], chatMeta = {}, seen = new Set(), senderFreq = {};
+            const allMessages = [], chatMeta = Object.create(null), seen = new Set(), senderFreq = Object.create(null);
+            let failedFiles = 0, skippedMsgs = 0;
             const now = Date.now();
             let msgCount = 0;
             for (let i = 0; i < jobs.length; i++) {
@@ -2212,22 +2347,22 @@
                 const chatTitle = fixEncoding(data.title || '未知對話');
                 const folderPath = job.path.split('/').slice(0, -1).join('/');
                 const chatKey = data.thread_path || folderPath || chatTitle;
-                const participants = (data.participants || []).map(pt => fixEncoding(pt.name || '')).filter(Boolean);
+                const participants = (Array.isArray(data.participants) ? data.participants : []).map(pt => fixEncoding(pt?.name || '')).filter(Boolean);
                 if (!chatMeta[chatKey]) chatMeta[chatKey] = { key: chatKey, title: chatTitle, participants };
                 else for (const nm of participants) if (!chatMeta[chatKey].participants.includes(nm)) chatMeta[chatKey].participants.push(nm);
                 if (Array.isArray(data.messages)) {
                   for (const msg of data.messages) {
                     let ts = Number(msg.timestamp_ms || msg.timestamp);
-                    if (!ts || isNaN(ts)) continue;
-                    if (ts > 1e14) ts = Math.floor(ts / 1000);
+                    if (!ts || isNaN(ts) || ts < 0) { skippedMsgs++; continue; }
+                    while (ts > 1e14) ts = Math.floor(ts / 1000);
                     if (ts < 1e11) ts = ts * 1000;
-                    if (ts > now + 7 * 86400000) continue;
+                    if (ts > now + 7 * 86400000 || ts < 946684800000) { skippedMsgs++; continue; }
                     const sender = fixEncoding(msg.sender_name || '未知');
                     const item = { chat: chatKey, chatTitle, timestamp_ms: ts, sender,
                       content: msg.content ? fixEncoding(msg.content) : '' };
                     for (const field of ['photos', 'videos', 'audio_files', 'gifs']) {
-                      if (msg[field] && msg[field].length) {
-                        item[field] = msg[field].map(it => ({ uri: it.uri || '' })).filter(it => it.uri);
+                      if (Array.isArray(msg[field]) && msg[field].length) {
+                        item[field] = msg[field].map(it => ({ uri: it?.uri || '' })).filter(it => it.uri);
                       }
                     }
                     if (msg.share) item.share = { link: msg.share.link || '',
@@ -2239,9 +2374,11 @@
                     }
                     if (msg.call_duration != null) item.call_duration = Number(msg.call_duration);
                     if (msg.sticker) item.sticker = true;
-                    const key = cheapHash(chatKey + '|' + ts + '|' + sender + '|' + item.content + '|' +
+                    const key = chatKey + '|' + ts + '|' + sender + '|' + item.content + '|' +
                       ['photos','videos','audio_files','gifs'].map(f => (item[f] || []).map(x => x.uri).join(',')).join('|') +
-                      '|' + (item.share ? item.share.link : '') + '|' + (item.call_duration ?? ''));
+                      '|' + (item.share ? item.share.link + '|' + item.share.share_text + '|' + item.share.original_content_owner : '') +
+                      '|' + (item.call_duration ?? '') + '|' + (item.sticker ? 1 : '') +
+                      '|' + (item.reactions || []).map(r => r.actor + r.reaction).join(',');
                     if (seen.has(key)) continue;
                     seen.add(key);
                     allMessages.push(item);
@@ -2249,7 +2386,7 @@
                     msgCount++;
                   }
                 }
-              } catch (err) { /* 單檔失敗不中斷整批 */ }
+              } catch (err) { failedFiles++; /* 單檔失敗不中斷整批，完成時回報 */ }
               if (i % 2 === 0 || i === jobs.length - 1) {
                 self.postMessage({ type: 'progress', stage: '解析對話',
                   pct: 5 + Math.round(((i + 1) / jobs.length) * 85),
@@ -2261,7 +2398,7 @@
             const topSender = Object.entries(senderFreq).filter(([nm]) => nm !== 'Meta AI').sort((a, b) => b[1] - a[1])[0];
             self.postMessage({ type: 'progress', stage: '傳回結果', pct: 97, detail: '即將進入主畫面' });
             self.postMessage({ type: 'done', messages: allMessages, chatMeta,
-              myIdentity: topSender ? topSender[0] : '', mediaEntries });
+              myIdentity: topSender ? topSender[0] : '', mediaEntries, failedFiles, skippedMsgs });
           } catch (err) {
             self.postMessage({ type: 'error', message: String(err && err.message || err) });
           }
@@ -2289,11 +2426,17 @@
       setProgress('整理訊息', 98, `共 ${result.messages.length.toLocaleString()} 則訊息、${Object.keys(result.chatMeta).length} 個對話`, true);
       allMessages = result.messages;
       chatMeta = result.chatMeta;
-      myIdentity = result.myIdentity;
+      const savedIdentity = localStorage.getItem('IG_STUDIO_MY_IDENTITY') || '';
+      myIdentity = (savedIdentity && result.messages.some(m => m.sender === savedIdentity))
+        ? savedIdentity : result.myIdentity;
       if (zipFile) {
         zipSourceFile = zipFile;
         if (result.mediaEntries) indexZipMediaEntries(result.mediaEntries);
       }
+      if (result.failedFiles || result.skippedMsgs) {
+        showSnackbar(`有 ${result.failedFiles || 0} 個對話檔讀取失敗、${result.skippedMsgs || 0} 則訊息時間異常已略過，其餘正常載入`, true);
+      }
+      navigator.storage?.persist?.().catch(() => {});
       mergeSystemReactions(allMessages, myIdentity);
       deriveChatMap(true);  // Worker 已排序，主執行緒不重排
       rebuildDirectChatCache();
@@ -2320,7 +2463,7 @@
       } catch (err) {
         console.error(err);
         setProgress('載入失敗', 0, err.message, true);
-        alert('ZIP 載入失敗：' + err.message);
+        showSnackbar('ZIP 載入失敗：' + err.message, true);
       }
     }
 
@@ -2333,11 +2476,12 @@
       setProgress('索引檔案', 5, `媒體 ${mediaCount.toLocaleString()} 個 · 對話檔 ${files.length} 個，開始解析`, true);
       try {
         const result = await runParseWorker({ mode: 'folder', files });
+        if (!result.messages.length) throw new Error('資料夾裡找不到可解析的對話訊息，請確認選的是 Instagram 匯出根資料夾');
         await finishLoad(result, null);
       } catch (err) {
         console.error(err);
         setProgress('載入失敗', 0, err.message, true);
-        alert('資料夾載入失敗：' + err.message);
+        showSnackbar('資料夾載入失敗：' + err.message, true);
       }
     }
 
@@ -2407,7 +2551,7 @@
       const allFiles = await collectDroppedFiles(e.dataTransfer);
       const files = allFiles.filter(f => /message_\d+\.json$/i.test(f.name));
       if (files.length) processFiles(files, allFiles);
-      else alert('請拖放 Instagram 匯出的 .zip 檔，或解壓後的根資料夾');
+      else showSnackbar('請拖放 Instagram 匯出的 .zip 檔，或解壓後的根資料夾', true);
     });
 
     // ==========================================
@@ -2459,7 +2603,10 @@
       debouncedUpdateHomeCharts();
     }
 
+    let sliderDragInited = false;
     function initSliderDrag() {
+      if (sliderDragInited) return;
+      sliderDragInited = true;
       let isDragging = false;
       let startX = 0;
       let initialV1 = 0;
@@ -2534,29 +2681,34 @@
       const onlyDM = chkOnlyDM.checked;
       const excludeMedia = chkExcludeMedia.checked;
 
-      const filtered = allMessages.filter(m => {
-        if (m.system) return false;
-        if (m.timestamp_ms < startTime || m.timestamp_ms > endTime) return false;
-        if (onlyDM && !directChatCache[m.chat]) return false;
-        if (excludeMedia && isMediaOrPostMessage(m)) return false;
-        return true;
-      });
-
-      const uniqueChats = new Set(filtered.map(m => m.chat));
-      document.getElementById('statTotalMessages').innerText = filtered.length.toLocaleString();
-      document.getElementById('statTotalChats').innerText = uniqueChats.size.toLocaleString();
-      document.getElementById('statFirstDate').innerText = filtered.length ? formatDate(filtered[0].date) : '-';
-      document.getElementById('statLastDate').innerText = filtered.length ? formatDate(filtered[filtered.length - 1].date) : '-';
-
+      // allMessages 已依時間排序：二分找區間，單趟統計（滑桿拖曳不重掃全量多次）
+      let lo = 0, hi = allMessages.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (allMessages[mid].timestamp_ms < startTime) lo = mid + 1; else hi = mid; }
+      const startIdx = lo;
+      lo = startIdx; hi = allMessages.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (allMessages[mid].timestamp_ms <= endTime) lo = mid + 1; else hi = mid; }
+      const endIdx = lo;
+      const uniqueChats = new Set();
       const senders = {}, hours = Array(24).fill(0);
-      let myTotalCount = 0;
-
-      filtered.forEach(m => {
-        if (m.sender === 'Meta AI') return;
+      let filteredCount = 0, firstFiltered = null, lastFiltered = null, myTotalCount = 0;
+      for (let i = startIdx; i < endIdx; i++) {
+        const m = allMessages[i];
+        if (m.system) continue;
+        if (onlyDM && !directChatCache[m.chat]) continue;
+        if (excludeMedia && isMediaOrPostMessage(m)) continue;
+        filteredCount++;
+        uniqueChats.add(m.chat);
+        if (!firstFiltered) firstFiltered = m;
+        lastFiltered = m;
+        if (m.sender === 'Meta AI') continue;
         senders[m.sender] = (senders[m.sender] || 0) + 1;
         hours[m.date.getHours()]++;
         if (m.sender === myIdentity) myTotalCount++;
-      });
+      }
+      document.getElementById('statTotalMessages').innerText = filteredCount.toLocaleString();
+      document.getElementById('statTotalChats').innerText = uniqueChats.size.toLocaleString();
+      document.getElementById('statFirstDate').innerText = firstFiltered ? formatDate(firstFiltered.date) : '-';
+      document.getElementById('statLastDate').innerText = lastFiltered ? formatDate(lastFiltered.date) : '-';
 
       const myBadge = document.getElementById('homeMySelfCount');
       if (myIdentity && myTotalCount > 0) {
@@ -2572,9 +2724,11 @@
         .slice(0, 10);
 
       const ctxSender = document.getElementById('senderChart').getContext('2d');
-      if (chartInstances.sender) chartInstances.sender.destroy();
-
-      chartInstances.sender = new Chart(ctxSender, {
+      if (chartInstances.sender) {
+        chartInstances.sender.data.labels = friendsOnly.map(x => x[0]);
+        chartInstances.sender.data.datasets[0].data = friendsOnly.map(x => x[1]);
+        chartInstances.sender.update('none');
+      } else chartInstances.sender = new Chart(ctxSender, {
         type: 'bar',
         data: {
           labels: friendsOnly.map(x => x[0]),
@@ -2612,12 +2766,14 @@
       });
 
       const ctxHourly = document.getElementById('hourlyChart').getContext('2d');
-      if (chartInstances.hourly) chartInstances.hourly.destroy();
-      chartInstances.hourly = new Chart(ctxHourly, {
+      if (chartInstances.hourly) {
+        chartInstances.hourly.data.datasets[0].data = hours;
+        chartInstances.hourly.update('none');
+      } else chartInstances.hourly = new Chart(ctxHourly, {
         type: 'bar',
         data: {
           labels: Array.from({length: 24}, (_, i) => `${i}點`),
-          datasets: [{ data: hours, backgroundColor: '#c7d2fe', hoverBackgroundColor: '#6366f1', borderRadius: 6 }]
+          datasets: [{ data: hours, backgroundColor: '#9ecaff', hoverBackgroundColor: '#0061a4', borderRadius: 6 }]
         },
         options: {
           responsive: true,
@@ -2662,9 +2818,16 @@
       // 同名對話計數，顯示時加區別資訊
       const titleCounts = {};
       for (const k in chatMap) titleCounts[chatTitleOf(k)] = (titleCounts[chatTitleOf(k)] || 0) + 1;
-      // IG 式：依最後訊息時間排序
-      const lastRealTs = (k) => { const r = realMsgs(chatMap[k]); return r[r.length - 1]?.timestamp_ms || 0; };
-      const sortedKeys = Object.keys(chatMap).sort((a, b) => lastRealTs(b) - lastRealTs(a));
+      // IG 式：依最後訊息時間排序（摘要快取，搜尋打字不重掃 128k 則）
+      const summaryOf = (k) => {
+        if (!chatSummaryCache.has(k)) {
+          const r = realMsgs(chatMap[k] || []);
+          chatSummaryCache.set(k, { count: r.length, lastMsg: r[r.length - 1] || null });
+        }
+        return chatSummaryCache.get(k);
+      };
+      const sortedKeys = [...new Set([...Object.keys(chatMap), ...Object.keys(chatMeta)])].sort((a, b) =>
+        (summaryOf(b).lastMsg?.timestamp_ms || 0) - (summaryOf(a).lastMsg?.timestamp_ms || 0));
 
       const listFrag = document.createDocumentFragment();
       sortedKeys.forEach(key => {
@@ -2674,8 +2837,7 @@
         // 搜尋同時比對標題與成員名
         if (q && !title.toLowerCase().includes(q) &&
             !participants.some(name => name.toLowerCase().includes(q))) return;
-        const msgs = realMsgs(chatMap[key]);
-        const lastMsg = msgs[msgs.length - 1];
+        const { count: msgCount, lastMsg } = summaryOf(key);
         const isDM = !!directChatCache[key];
         const others = participants.filter(name => name !== myIdentity);
         const disambiguator = titleCounts[title] > 1 && others.length
@@ -2696,12 +2858,28 @@
             </div>
             ${disambiguator}
             <p class="text-[11px] text-slate-400 truncate item-last-msg">${lastMsg ? escapeHtml(messagePreview(lastMsg)) : ''}</p>
-            <p class="text-[10px] text-slate-300">${msgs.length.toLocaleString()} 則訊息${participants.length ? ` · ${participants.length} 位成員` : ''}</p>
+            <p class="text-[10px] text-slate-300">${msgCount.toLocaleString()} 則訊息${participants.length ? ` · ${participants.length} 位成員` : ''}</p>
           </div>
         `;
+        item.setAttribute('role', 'button');
+        item.tabIndex = 0;
+        item.setAttribute('aria-label', `開啟對話 ${title}`);
+        if (key === currentChatKey) {
+          item.style.background = 'var(--m3-secondary-container)';
+          item.setAttribute('aria-current', 'true');
+        }
         item.addEventListener('click', () => openChatRoom(key));
+        item.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChatRoom(key); }
+        });
         listFrag.appendChild(item);
       });
+      if (!listFrag.childNodes.length) {
+        const empty = document.createElement('div');
+        empty.className = 'p-8 text-center text-xs text-slate-400';
+        empty.innerText = q ? '找不到符合的對話' : '尚無對話資料';
+        listFrag.appendChild(empty);
+      }
       unifiedChatList.appendChild(listFrag);
     }
 
@@ -2709,6 +2887,7 @@
 
     async function openChatRoom(chatKey) {
       currentChatKey = chatKey;
+      initUnifiedChatList(chatSearchInput.value.trim());
       const chatTitle = chatTitleOf(chatKey);
 
       tabContentMessages.classList.remove('mobile-view-list');
@@ -2755,6 +2934,7 @@ ${memberProfiles}
 ${transcript}
       `.trim();
 
+      systemPromptByChat.set(chatKey, systemPromptBase);
       switchMode(currentMode, true);
     }
 
@@ -2801,7 +2981,18 @@ ${transcript}
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSubmit(); } });
     }
 
+    let switchModeToken = 0;
     async function switchMode(mode, forceRefresh = false) {
+      if (!currentChatKey) {
+        unifiedInput.disabled = true;
+        btnUnifiedSend.disabled = true;
+        chatMessageFlow.innerHTML = '<div class="flex-1 flex items-center justify-center text-xs text-slate-400 p-8 text-center">從左邊選一個對話開始</div>';
+        return;
+      }
+      unifiedInput.disabled = false;
+      const token = ++switchModeToken;
+      const chatKeyAtSwitch = currentChatKey;
+      const stillCurrent = () => token === switchModeToken && currentChatKey === chatKeyAtSwitch && currentMode === mode;
       currentMode = mode;
       const msgs = chatMap[currentChatKey] || [];
 
@@ -2819,13 +3010,14 @@ ${transcript}
         sendBtnText.innerText = "問 AI";
 
         chatMessageFlow.innerHTML = '';
-        const visMsgs = visibleMsgs(msgs);
+        const visMsgs = visibleCacheFor(currentChatKey);
         historyRenderStartIndex = Math.max(0, visMsgs.length - CHUNK_SIZE);
         const initialBatch = visMsgs.slice(historyRenderStartIndex);
         const clusters = groupContinuousMessages(initialBatch);
         clusters.forEach(c => renderMessageCluster(c, chatMessageFlow, 'bottom'));
 
-        const savedQa = (await dbGet("ai_history", `qa_${currentChatKey}`)) || [];
+        const savedQa = (await dbGet("ai_history", `qa_${chatKeyAtSwitch}`)) || [];
+        if (!stillCurrent()) return;
         savedQa.forEach(item => {
           renderHistoryQaCard(item.question, item.answer, chatMessageFlow);
         });
@@ -2844,7 +3036,8 @@ ${transcript}
         sendBtnText.innerText = "傳送";
 
         chatMessageFlow.innerHTML = '';
-        const savedHistory = (await dbGet("ai_history", currentChatKey)) || [];
+        const savedHistory = (await dbGet("ai_history", chatKeyAtSwitch)) || [];
+        if (!stillCurrent()) return;
         const clusters = groupContinuousMessages(savedHistory);
         clusters.forEach(c => renderMessageCluster(c, chatMessageFlow, 'bottom'));
 
@@ -2871,7 +3064,7 @@ ${transcript}
 
         const prevHeight = unifiedScrollBox.scrollHeight;
         const newStartIndex = Math.max(0, historyRenderStartIndex - CHUNK_SIZE);
-        const msgs = visibleMsgs(chatMap[currentChatKey] || []);
+        const msgs = visibleCacheFor(currentChatKey);
         const olderBatch = msgs.slice(newStartIndex, historyRenderStartIndex);
         historyRenderStartIndex = newStartIndex;
 
@@ -2980,7 +3173,7 @@ ${transcript}
             // @tag：允許 @ 與帳號間夾零寬字元/變體選擇符（@‍everyone 型污染）
             .replace(/[@＠][\u200b-\u200f\ufe00-\ufe0f\ufeff]*[\w.]+/g, ' ')
             .replace(/\b[A-Za-z][\w]*(?:[._][\w]+)+\b/g, ' ')
-            .replace(/#\S+/g, ' ');
+            .replace(/#(?:[A-Za-z0-9_]+|[\u4e00-\u9fff]+)/g, ' ');
           const rawToks = segmentFn(cleaned).map(w => w.toLowerCase());
           const toks = [];
           for (let i = 0; i < rawToks.length; i++) {
@@ -2991,11 +3184,13 @@ ${transcript}
           }
           const valid = toks.filter(validWord);
           for (const w of new Set(toks)) auxDocs.set(w, (auxDocs.get(w) || 0) + 1);
+          const validCounts = new Map();
+          for (const w of valid) validCounts.set(w, (validCounts.get(w) || 0) + 1);
           const seen = new Set(valid);
           for (const w of seen) {
             if (!stats.has(w)) stats.set(w, { docs: new Set(), days: new Set(), standalone: 0, raw: 0, firstDay: Infinity, lastDay: -Infinity });
             const s = stats.get(w); s.docs.add(msgIdx); s.days.add(day);
-            s.raw += Math.min(valid.filter(x => x === w).length, 2); if (ts) { s.firstDay = Math.min(s.firstDay, day); s.lastDay = Math.max(s.lastDay, day); }
+            s.raw += Math.min(validCounts.get(w) || 0, 2); if (ts) { s.firstDay = Math.min(s.firstDay, day); s.lastDay = Math.max(s.lastDay, day); }
             if (valid.length === 1) s.standalone++;
           }
           // 相鄰搭配候選：只記錄，嚴格條件在排名時判定
@@ -3091,32 +3286,43 @@ ${transcript}
       return catchphraseCache.get(version);
     }
 
-    btnOpenRoomStats.addEventListener('click', () => {
+    btnOpenRoomStats.addEventListener('click', async () => {
       if (!currentChatKey) return;
+      openModal('roomStatsModal');
+      document.getElementById('roomPersonaContainer').innerHTML =
+        '<p class="text-xs text-slate-400 p-4">統計計算中…</p>';
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
       const msgs = chatMap[currentChatKey] || [];
       if (!msgs.length) return;
 
       document.getElementById('roomStatsModalTitle').innerText = chatTitleOf(currentChatKey);
       document.getElementById('roomStatsModalSub').innerText = `${realMsgs(msgs).length.toLocaleString()} 則訊息 · ${formatDate(msgs[0].date).split(' ')[0]} ~ ${formatDate(msgs[msgs.length - 1].date).split(' ')[0]}`;
 
-      const senderCounts = {};
+      const senderCounts = Object.create(null);
       const hours = Array(24).fill(0);
-      const senderEmojis = {};
-      const dailyHeatmapMap = {};
+      const senderEmojis = Object.create(null);
+      const dailyHeatmapMap = Object.create(null);
 
       // 3 大類別統計 (reels_posts, media, links)
-      const senderMediaStats = {};
+      const senderMediaStats = Object.create(null);
 
-      const icebreakerCounts = {};
-      const stopperCounts = {};
+      const icebreakerCounts = Object.create(null);
+      const stopperCounts = Object.create(null);
       const SIX_HOURS_MS = 6 * 3600 * 1000;
 
-      const emojiRegex = /(\p{Extended_Pictographic}|\p{Emoji_Presentation})/gu;
+      const emojiRegex = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*|\p{Emoji_Presentation})/gu;
 
-      const senderTexts = {};  // 常用詞用：只收本人打的純文字（清理在 computeCatchphrases）
+      const senderTexts = Object.create(null);  // 常用詞用：只收本人打的純文字（清理在 computeCatchphrases）
 
       const humanMsgs = msgs.filter(m => m.sender && m.sender !== 'Meta AI' && !m.system);
 
+      if (humanMsgs.length) {
+        icebreakerCounts[humanMsgs[0].sender] = (icebreakerCounts[humanMsgs[0].sender] || 0) + 1;
+        const lastMsg = humanMsgs[humanMsgs.length - 1];
+        if (Date.now() - lastMsg.timestamp_ms >= SIX_HOURS_MS) {
+          stopperCounts[lastMsg.sender] = (stopperCounts[lastMsg.sender] || 0) + 1;
+        }
+      }
       for (let i = 0; i < humanMsgs.length - 1; i++) {
         const cur = humanMsgs[i];
         const next = humanMsgs[i + 1];
@@ -3138,7 +3344,7 @@ ${transcript}
         senderCounts[m.sender] = (senderCounts[m.sender] || 0) + 1;
         hours[m.date.getHours()]++;
 
-        const dateKey = m.date.toISOString().split('T')[0];
+        const dateKey = `${m.date.getFullYear()}-${String(m.date.getMonth() + 1).padStart(2, '0')}-${String(m.date.getDate()).padStart(2, '0')}`;
         dailyHeatmapMap[dateKey] = (dailyHeatmapMap[dateKey] || 0) + 1;
 
         if (!senderEmojis[m.sender]) senderEmojis[m.sender] = {};
@@ -3171,8 +3377,11 @@ ${transcript}
           });
         }
 
-        // 3. 常用詞素材：share/媒體/系統訊息不算，只收純文字（斷詞與排名在 computeCatchphrases）
-        if (!cat && content && !content.startsWith('[') && !isSystemMessageText(content)) {
+        // 3. 常用詞素材：系統/附件文字不算；share/媒體若附帶自己打的字（caption）也收
+        const isOwnText = content && !content.startsWith('[') && !isSystemMessageText(content)
+          && !/傳送了\d+個附件|sent \d+ attachments?/i.test(content)
+          && content !== (m.share?.link || '');
+        if (isOwnText) {
           senderTexts[m.sender].push({ text: content, timestamp_ms: m.timestamp_ms });
         }
       });
@@ -3222,7 +3431,7 @@ ${transcript}
       const ctxPie = document.getElementById('roomPieChart').getContext('2d');
       if (chartInstances.roomPie) chartInstances.roomPie.destroy();
 
-      const pieColors = labels.map((name, idx) => AVATAR_COLORS[idx % AVATAR_COLORS.length]);
+      const pieColors = labels.map(name => { const c = getAvatarColor(name); return c.includes('gradient') ? '#0061a4' : c; });
 
       chartInstances.roomPie = new Chart(ctxPie, {
         type: 'doughnut',
@@ -3305,7 +3514,7 @@ ${transcript}
         }
       });
 
-      document.getElementById('roomStatsModal').classList.remove('hidden');
+      openModal('roomStatsModal');
 
       setTimeout(() => {
         const scrollBox = document.getElementById('heatmapScrollBox');
@@ -3318,19 +3527,28 @@ ${transcript}
       const tip = document.getElementById('heatmapHoverTip');
       container.innerHTML = '';
 
-      const counts = Object.values(heatmapData);
-      const maxCount = counts.length ? Math.max(...counts) : 1;
-
+      const dataDates = Object.keys(heatmapData).sort();
       const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      // 右端以最後有訊息的日期為準（已結束的舊聊天室也看得到），不超過今天
+      if (dataDates.length) {
+        const last = new Date(dataDates[dataDates.length - 1] + 'T00:00:00');
+        if (last < today) today.setTime(last.getTime());
+      }
       const numWeeks = 52;
       const days = [];
-
-      for (let i = numWeeks * 7 - 1; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(d.getDate() - i);
+      // 對齊星期：最後一欄是本週（週日開頭），未來日期不畫
+      const start = new Date(today);
+      start.setDate(start.getDate() - today.getDay() - (numWeeks - 1) * 7);
+      for (let i = 0; i < numWeeks * 7; i++) {
+        const d = new Date(start);
+        d.setDate(d.getDate() + i);
         days.push(d);
       }
 
+      const windowStartStr = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+      const windowCounts = dataDates.filter(d => d >= windowStartStr).map(d => heatmapData[d]);
+      const maxCount = windowCounts.length ? Math.max(...windowCounts) : 1;
       // M3E tonal blue scale (surface-container-high -> primary dark)
       const heatColor = (count) => {
         if (count === 0) return '#e6e8ef';
@@ -3341,10 +3559,20 @@ ${transcript}
         return '#004d84';
       };
 
+      const weekdayCol = document.createElement('div');
+      weekdayCol.className = 'heatmap-col flex flex-col gap-1 shrink-0';
+      weekdayCol.setAttribute('aria-hidden', 'true');
+      ['日','一','二','三','四','五','六'].forEach((label, i) => {
+        const el = document.createElement('div');
+        el.style.cssText = 'height:13px;line-height:13px;font-size:9px;font-weight:700;color:var(--m3-on-surface-variant);width:14px;text-align:center';
+        el.innerText = (i % 2 === 1) ? label : '';
+        weekdayCol.appendChild(el);
+      });
+      container.appendChild(weekdayCol);
       let lastMonth = -1;
       for (let w = 0; w < numWeeks; w++) {
         const col = document.createElement('div');
-        col.className = 'flex flex-col gap-1';
+        col.className = 'heatmap-col flex flex-col gap-1';
 
         // 月份標籤：該週第一天進入新月份時顯示
         const firstDay = days[w * 7];
@@ -3358,7 +3586,8 @@ ${transcript}
 
         for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
           const d = days[w * 7 + dayIdx];
-          const dateStr = d.toISOString().split('T')[0];
+          if (d > today) { const spacer = document.createElement('div'); spacer.className = 'heatmap-cell'; spacer.style.visibility = 'hidden'; col.appendChild(spacer); continue; }
+          const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
           const count = heatmapData[dateStr] || 0;
 
           const cell = document.createElement('div');
@@ -3410,15 +3639,15 @@ ${transcript}
           <!-- 3 大類別明細標籤 -->
           <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
             <span class="inline-flex items-center gap-1 bg-purple-50 text-purple-700 px-2.5 py-1 rounded-xl border border-purple-100 font-semibold" title="轉發短影音 Reels、IG貼文、Threads">
-              <span class="material-symbols-outlined text-[14px]">movie</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-[14px]">movie</span>
               短影音與貼文 ${mStats.reels_posts}
             </span>
             <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-xl border border-emerald-100 font-semibold" title="純照片、相簿影片、語音、貼圖、GIF">
-              <span class="material-symbols-outlined text-[14px]">image</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-[14px]">image</span>
               影音媒體 ${mStats.media}
             </span>
             <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-700 px-2.5 py-1 rounded-xl border border-amber-100 font-semibold" title="外部網址 (排除GIF)">
-              <span class="material-symbols-outlined text-[14px]">link</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-[14px]">link</span>
               外部網址 ${mStats.links}
             </span>
           </div>
@@ -3453,8 +3682,9 @@ ${transcript}
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `IG_${chatTitleOf(currentChatKey)}_${Date.now()}.json`;
+      a.download = `IG_${chatTitleOf(currentChatKey).replace(/[\\/:*?"<>|]/g, '_')}_${Date.now()}.json`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
 
     btnHistoryClearAi.addEventListener('click', async () => {
@@ -3514,6 +3744,7 @@ ${transcript}
         item.addEventListener('click', () => {
           unifiedInput.value = unifiedInput.value.replace(/[@＠][^\s@＠]*$/, `@${name} `);
           tagSuggestBox.classList.add('hidden');
+          btnUnifiedSend.disabled = !unifiedInput.value.trim();
           unifiedInput.focus();
         });
         tagSuggestBox.appendChild(item);
@@ -3522,7 +3753,7 @@ ${transcript}
     }
 
     unifiedInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         if (unifiedInput.value.trim()) handleUnifiedSend();
       }
@@ -3567,7 +3798,7 @@ ${transcript}
         <div class="w-7 shrink-0 flex items-center justify-center">${createAvatarEl('Meta AI', 28).outerHTML}</div>
         <div class="bubble-ai-analysis p-3.5 max-w-[85%] text-xs shadow-xs space-y-1 leading-relaxed">
           <div class="flex items-center gap-1 font-bold text-sky-800 text-[11px] border-b border-sky-200/50 pb-1">
-            <span class="material-symbols-outlined text-[15px]">analytics</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[15px]">analytics</span>
             分析結果
           </div>
           <div class="text-slate-800 whitespace-pre-wrap">${escapeHtml(answer)}</div>
@@ -3577,7 +3808,8 @@ ${transcript}
     }
 
     async function handleHistoryAiAnalysis(queryText) {
-      const msgs = chatMap[currentChatKey] || [];
+      const chatKeyAtAsk = currentChatKey;
+      const msgs = chatMap[chatKeyAtAsk] || [];
       if (!msgs.length) return;
 
       const userQ = { sender: myIdentity || '我', content: queryText, timestamp_ms: Date.now() };
@@ -3622,36 +3854,41 @@ ${sampleLogs}
 【使用者提問】：
 「${queryText}」
 
-請針對問題客觀、清晰、精確回答，若有具體數據請引述真實紀錄。
+注意：紀錄片段只含最近 600 則，回答早期問題時要說明資料範圍。請針對問題客觀、清晰、精確回答，若有具體數據請引述真實紀錄。
       `.trim();
 
       try {
         const key = localStorage.getItem('GEMINI_API_KEY');
         if (!key) { loadingBubble.remove(); renderAiKeyPrompt(); return; }
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${FIXED_MODEL}:generateContent?key=${key}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${FIXED_MODEL}:generateContent`;
         const res = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: analysisPrompt }] }],
             generationConfig: { temperature: 0.7 }
           })
         });
 
-        if (!res.ok) throw new Error("分析失敗");
+        if (!res.ok) throw new Error(`分析失敗（HTTP ${res.status}），請確認 API Key 與額度`);
         const json = await res.json();
-        const replyText = json.candidates[0].content.parts[0].text;
+        const replyText = json.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
+        if (!replyText) throw new Error('AI 沒有回傳內容，請再試一次');
 
         loadingBubble.remove();
-
+        // 等待期間切了聊天室：只存回原聊天室，不渲染到目前畫面
+        if (currentChatKey !== chatKeyAtAsk) {
+          await saveAiHistory(`qa_${chatKeyAtAsk}`, { question: queryText, answer: replyText, timestamp: Date.now() });
+          return;
+        }
         const analysisCard = document.createElement('div');
         analysisCard.className = 'flex gap-2 items-start w-full mb-2';
         analysisCard.innerHTML = `
           <div class="w-7 shrink-0 flex items-center justify-center">${createAvatarEl('Meta AI', 28).outerHTML}</div>
           <div class="bubble-ai-analysis p-3.5 max-w-[85%] text-xs shadow-xs space-y-1 leading-relaxed">
             <div class="flex items-center gap-1 font-bold text-sky-800 text-[11px] border-b border-sky-200/50 pb-1">
-              <span class="material-symbols-outlined text-[15px]">analytics</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-[15px]">analytics</span>
               分析結果
             </div>
             <div class="text-slate-800 whitespace-pre-wrap">${escapeHtml(replyText)}</div>
@@ -3660,20 +3897,24 @@ ${sampleLogs}
         chatMessageFlow.appendChild(analysisCard);
         unifiedScrollBox.scrollTop = unifiedScrollBox.scrollHeight;
 
-        const savedQa = (await dbGet("ai_history", `qa_${currentChatKey}`)) || [];
-        savedQa.push({ question: queryText, answer: replyText, timestamp: Date.now() });
-        await dbPut("ai_history", `qa_${currentChatKey}`, savedQa);
+        await saveAiHistory(`qa_${chatKeyAtAsk}`, { question: queryText, answer: replyText, timestamp: Date.now() });
 
       } catch (err) {
         loadingBubble.remove();
-        alert(err.message);
+        showSnackbar(err.message, true);
       }
     }
 
-    async function saveAiHistory(key, msg) {
-      const hist = (await dbGet("ai_history", key)) || [];
-      hist.push(msg);
-      await dbPut("ai_history", key, hist);
+    const aiHistoryChains = new Map();
+    function saveAiHistory(key, msg) {
+      const run = async () => {
+        const hist = (await dbGet("ai_history", key)) || [];
+        hist.push(msg);
+        await dbPut("ai_history", key, hist);
+      };
+      const next = (aiHistoryChains.get(key) || Promise.resolve()).then(run, run);
+      aiHistoryChains.set(key, next);
+      return next;
     }
 
     // ==========================================
@@ -3686,8 +3927,9 @@ ${sampleLogs}
 
     function processNextAiTask() {
       if (activeAiTasks.size >= MAX_CONCURRENT_AI || aiTaskQueue.length === 0) return;
-
-      const task = aiTaskQueue.shift();
+      const taskIdx = aiTaskQueue.findIndex(t => !activeAiTasks.has(t.chatKey));
+      if (taskIdx < 0) return;
+      const task = aiTaskQueue.splice(taskIdx, 1)[0];
       const abortController = new AbortController();
 
       const initialTypingTarget = task.nudgeTarget || getProbableTypingTarget(task.chatKey, task.userText);
@@ -3759,6 +4001,19 @@ ${sampleLogs}
       } catch (e) {
         if (e.name !== "AbortError") {
           console.error("AI 任務執行失敗：", e);
+          if (currentChatKey === task.chatKey && currentMode === 'ai') {
+            const row = document.createElement('div');
+            row.className = 'flex gap-2 items-start w-full mb-2';
+            row.innerHTML = `<div class="w-7 shrink-0 flex items-center justify-center">${createAvatarEl('Meta AI', 28).outerHTML}</div>
+              <div class="ai-key-card space-y-2"><p class="text-[13px] font-medium">AI 回覆失敗：${escapeHtml(e.message || '請檢查網路與 API Key')}</p>
+              <button type="button">重試</button></div>`;
+            row.querySelector('button').addEventListener('click', () => {
+              row.remove();
+              enqueueAiTask(task.chatKey, task.userText, task.isNudge, task.nudgeTarget);
+            });
+            chatMessageFlow.appendChild(row);
+            unifiedScrollBox.scrollTop = unifiedScrollBox.scrollHeight;
+          }
         }
       } finally {
         if (currentChatKey === task.chatKey) {
@@ -3779,7 +4034,7 @@ ${sampleLogs}
       const key = localStorage.getItem('GEMINI_API_KEY');
       if (!key) throw new Error("尚未設定 Gemini API Key");
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${FIXED_MODEL}:generateContent?key=${key}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${FIXED_MODEL}:generateContent`;
 
       const recentHistory = (await dbGet("ai_history", chatKey)) || [];
       const recentDialog = recentHistory.slice(-10).map(m => `[${m.sender}]: ${m.content}`).join('\n');
@@ -3809,18 +4064,25 @@ ${recentDialog || '（這是新對話的第一句）'}
 
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: `${systemPromptBase}\n\n【環境真實時間】：\n${getCurrentTimeContext()}` }] },
+          system_instruction: { parts: [{ text: `${systemPromptByChat.get(chatKey) || systemPromptBase}\n\n【環境真實時間】：\n${getCurrentTimeContext()}` }] },
           contents: [{ role: "user", parts: [{ text: dynamicPrompt }] }],
           generationConfig: { temperature: 0.9, response_mime_type: "application/json" }
         }),
         signal
       });
 
-      if (!res.ok) throw new Error("Gemini 請求失敗");
+      if (!res.ok) throw new Error(`Gemini 請求失敗（HTTP ${res.status}）`);
       const json = await res.json();
-      return JSON.parse(json.candidates[0].content.parts[0].text);
+      const rawText = json.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
+      if (!rawText) throw new Error('AI 沒有回傳內容');
+      const plan = JSON.parse(rawText);
+      if (!plan || typeof plan !== 'object') throw new Error('AI 回傳格式不正確');
+      plan.messages = (Array.isArray(plan.messages) ? plan.messages : [])
+        .filter(m => m && typeof m.sender === 'string' && typeof m.text === 'string' && m.text.trim())
+        .slice(0, 8);
+      return plan;
     }
 
     function showAiTyping(chatKey, name) {
@@ -3908,14 +4170,14 @@ ${recentDialog || '（這是新對話的第一句）'}
             // object-contain 完整顯示、不裁切；多圖時格狀小圖，單圖放大上限
             el.className = multi
               ? 'rounded-lg w-full h-36 object-contain bg-black/5 cursor-pointer'
-              : 'rounded-xl max-w-[280px] max-h-[360px] w-auto h-auto object-contain cursor-pointer';
+              : 'rounded-xl max-w-full max-h-[360px] w-auto h-auto object-contain cursor-pointer';
             el.addEventListener('click', () => window.open(url, '_blank'));
             el.addEventListener('error', showPlaceholder);  // CDN 失效等情況退回佔位
             el.src = url;
           } else if (kind === 'video') {
             el = document.createElement('video');
             el.controls = true; el.preload = 'metadata';
-            el.className = 'rounded-xl max-w-[280px] max-h-72 w-auto object-contain';
+            el.className = 'rounded-xl max-w-full max-h-72 w-auto object-contain';
             el.addEventListener('error', showPlaceholder);
             el.src = url;
           } else {
@@ -3929,11 +4191,11 @@ ${recentDialog || '（這是新對話的第一句）'}
         };
         const syncUrl = mediaSyncUrl(uri);
         if (syncUrl) render(syncUrl);
-        else if (mediaCacheKeys.has(uri)) {
+        else if (mediaCacheKeys.has(uri) || (zipSourceFile && findZipMediaEntry(uri))) {
           // Blob 在 IndexedDB 裡，非同步取回後直接顯示（快取重載不用重選資料夾）
           const d = document.createElement('div');
           d.className = 'opacity-50 text-[11px]';
-          d.innerText = '圖片載入中…';
+          d.innerText = kind === 'img' ? '圖片載入中…' : '媒體載入中…';
           wrap.appendChild(d);
           mediaAsyncUrl(uri).then(render);
         } else showPlaceholder();
@@ -3948,7 +4210,7 @@ ${recentDialog || '（這是新對話的第一句）'}
           frag.appendChild(w);
         } else {
           const grid = document.createElement('div');
-          grid.className = 'grid grid-cols-2 gap-1 my-0.5 max-w-[300px]';
+          grid.className = 'grid grid-cols-2 gap-1 my-0.5 max-w-full';
           items.forEach(it => grid.appendChild(makeMediaEl(it.uri, kind, label, true)));
           frag.appendChild(grid);
         }
@@ -4016,7 +4278,7 @@ ${recentDialog || '（這是新對話的第一句）'}
           t.innerText = msg.share.share_text;
           card.appendChild(t);
         }
-        if (msg.share.link) {
+        if (msg.share.link && classifyUrl(msg.share.link)) {
           const a = document.createElement('a');
           a.href = msg.share.link;
           a.target = '_blank';
@@ -4046,12 +4308,15 @@ ${recentDialog || '（這是新對話的第一句）'}
 
     function renderMessageCluster(group, container, appendMode = 'bottom') {
       if (!group.length) return;
+      const pendingSep = renderDaySeparator(group, container, appendMode);
       if (group[0].system) {
         const line = document.createElement('div');
         line.className = 'w-full text-center text-[11px] text-slate-400 py-1';
         line.innerText = systemMessageLabel(group[0]);
-        if (appendMode === 'top') container.insertBefore(line, container.firstChild);
-        else container.appendChild(line);
+        if (appendMode === 'top') {
+          container.insertBefore(line, container.firstChild);
+          if (pendingSep) container.insertBefore(pendingSep, line);
+        } else container.appendChild(line);
         return;
       }
       const first = group[0];
@@ -4090,30 +4355,68 @@ ${recentDialog || '（這是新對話的第一句）'}
         stack.appendChild(bubble);
       });
 
+      const lastMsg = group[group.length - 1];
+      if (lastMsg.timestamp_ms) {
+        const timeLabel = document.createElement('span');
+        timeLabel.className = 'text-[9px] text-slate-400 mt-0.5 px-1';
+        const d = lastMsg.date || new Date(lastMsg.timestamp_ms);
+        timeLabel.innerText = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        stack.appendChild(timeLabel);
+      }
       if (isMe) wrapper.appendChild(stack);
       else {
         wrapper.appendChild(avatarBox);
         wrapper.appendChild(stack);
       }
 
-      if (appendMode === 'top') container.insertBefore(wrapper, container.firstChild);
-      else container.appendChild(wrapper);
+      if (appendMode === 'top') {
+        container.insertBefore(wrapper, container.firstChild);
+        if (pendingSep) container.insertBefore(pendingSep, wrapper);
+      } else container.appendChild(wrapper);
     }
 
     function groupContinuousMessages(list) {
       const clusters = [];
       let current = [];
+      const dayOf = (m) => {
+        const d = m.date || new Date(m.timestamp_ms);
+        return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      };
       list.forEach(m => {
         if (m.systemMerged) return;
         if (!current.length) current.push(m);
-        else if (!m.system && !current[0].system && current[0].sender === m.sender) current.push(m);
+        else if (!m.system && !current[0].system && current[0].sender === m.sender &&
+                 dayOf(current[0]) === dayOf(m) &&
+                 m.timestamp_ms - current[current.length - 1].timestamp_ms < 5 * 60 * 1000) current.push(m);
         else {
           clusters.push(current);
           current = [m];
         }
       });
       if (current.length) clusters.push(current);
+      let lastDay = null;
+      for (const c of clusters) {
+        const day = dayOf(c[0]);
+        c._dayStart = day !== lastDay ? day : null;
+        lastDay = day;
+      }
       return clusters;
+    }
+    function renderDaySeparator(group, container, appendMode) {
+      if (!group._dayStart) return;
+      if (container.querySelector(`[data-day-sep="${group._dayStart}"]`)) return;
+      const d = group[0].date || new Date(group[0].timestamp_ms);
+      const today = new Date(); const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+      const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+      const label = sameDay(d, today) ? '今天' : sameDay(d, yesterday) ? '昨天'
+        : `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+      const sep = document.createElement('div');
+      sep.dataset.daySep = group._dayStart;
+      sep.className = 'w-full flex justify-center py-2';
+      sep.innerHTML = `<span class="text-[10px] font-bold px-3 py-1 rounded-full" style="background:var(--m3-surface-container);color:var(--m3-on-surface-variant)">${label}</span>`;
+      if (appendMode === 'top') return sep;  // 由呼叫端在 cluster 插入後放到它前面
+      container.appendChild(sep);
+      return null;
     }
 
     function escapeHtml(t) {
