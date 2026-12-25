@@ -15,83 +15,264 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
 
   <style>
+    /* ============================================================
+       Material 3 Expressive (M3E) design system
+       Seed: blue tonal palette. Shapes: extra-large 28 / large 24 /
+       medium 16 / small 12 / full. Tonal surfaces, filled & tonal
+       buttons, chips, expressive type scale.
+       ============================================================ */
     :root {
-      --ig-bubble-other: #f2f3f5;
-      --ig-bubble-me: #3797f0;
-      --ig-bubble-meta: linear-gradient(135deg, #0064e0 0%, #0095f6 50%, #833ab4 100%);
-      --ig-text-other: #1c1e21;
-      --ig-text-me: #ffffff;
-      --m3-surface: #fafafa;
+      --m3-primary: #0061a4;
+      --m3-on-primary: #ffffff;
+      --m3-primary-container: #d1e4ff;
+      --m3-on-primary-container: #001d36;
+      --m3-secondary: #535f70;
+      --m3-secondary-container: #d7e3f7;
+      --m3-on-secondary-container: #0c1d2c;
+      --m3-tertiary: #6b5778;
+      --m3-tertiary-container: #f2daff;
+      --m3-on-tertiary-container: #251431;
+      --m3-error: #ba1a1a;
+      --m3-error-container: #ffdad6;
+      --m3-on-error-container: #410002;
+      --m3-surface: #f8f9ff;
+      --m3-surface-dim: #d8dae0;
+      --m3-surface-container-lowest: #ffffff;
+      --m3-surface-container-low: #f2f3fa;
+      --m3-surface-container: #eceef4;
+      --m3-surface-container-high: #e6e8ef;
+      --m3-surface-container-highest: #e0e2e9;
+      --m3-on-surface: #191c20;
+      --m3-on-surface-variant: #43474e;
+      --m3-outline: #73777f;
+      --m3-outline-variant: #c3c6cf;
+      --m3-inverse-surface: #2e3136;
+      --m3-inverse-on-surface: #eff0f7;
+      --m3-shape-xl: 28px;
+      --m3-shape-l: 24px;
+      --m3-shape-m: 16px;
+      --m3-shape-s: 12px;
+      --ig-bubble-other: var(--m3-surface-container);
+      --ig-bubble-me: var(--m3-primary);
+      --ig-bubble-meta: linear-gradient(135deg, #0061a4 0%, #2e7fc2 55%, #6b5778 100%);
+      --ig-text-other: var(--m3-on-surface);
+      --ig-text-me: var(--m3-on-primary);
     }
-    * { 
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, 'Noto Sans TC', sans-serif; 
-      box-sizing: border-box; 
+    * {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, 'Noto Sans TC', sans-serif;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
-
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background-color: var(--m3-surface);
+      margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; background-color: var(--m3-surface); color: var(--m3-on-surface);
     }
-
-    .smooth-scroll {
-      -webkit-overflow-scrolling: touch;
-      overflow-y: auto;
-      overscroll-behavior-y: contain;
-    }
+    .smooth-scroll { -webkit-overflow-scrolling: touch; overflow-y: auto; overscroll-behavior-y: contain; }
     .smooth-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
     .smooth-scroll::-webkit-scrollbar-track { background: transparent; }
-    .smooth-scroll::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 999px; }
+    .smooth-scroll::-webkit-scrollbar-thumb { background: var(--m3-outline-variant); border-radius: 999px; }
 
-    .bubble-other { background-color: var(--ig-bubble-other); color: var(--ig-text-other); border-radius: 20px; }
-    .bubble-me { background-color: var(--ig-bubble-me); color: var(--ig-text-me); border-radius: 20px; }
-    .bubble-meta { background: var(--ig-bubble-meta); color: #ffffff; border-radius: 20px; }
-    .bubble-ai-analysis { background: #f0f7ff; border: 1px solid #d0e7ff; color: #0b1f3f; border-radius: 20px; }
+    /* Expressive type scale */
+    h1 { letter-spacing: -0.02em; }
+    h3, h4 { letter-spacing: -0.01em; }
 
-    .group-first.bubble-other { border-bottom-left-radius: 6px; }
-    .group-middle.bubble-other { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
-    .group-last.bubble-other { border-top-left-radius: 6px; border-bottom-left-radius: 20px; }
+    /* Shapes: remap utility radii to M3E shape scale */
+    [class~="rounded-3xl"] { border-radius: var(--m3-shape-xl) !important; }
+    [class~="rounded-2xl"] { border-radius: var(--m3-shape-l) !important; }
+    [class~="rounded-xl"] { border-radius: var(--m3-shape-m) !important; }
+    [class~="rounded-lg"] { border-radius: var(--m3-shape-s) !important; }
 
-    .group-first.bubble-me { border-bottom-right-radius: 6px; }
-    .group-middle.bubble-me { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
-    .group-last.bubble-me { border-top-right-radius: 6px; border-bottom-right-radius: 20px; }
+    /* Tonal surfaces: remap slate/white utilities onto M3E tokens */
+    [class~="bg-white"] { background-color: var(--m3-surface-container-lowest) !important; }
+    [class~="bg-[#fafafa]"] { background-color: var(--m3-surface) !important; }
+    [class~="bg-slate-50"], [class~="bg-[#f2f3f5]"] { background-color: var(--m3-surface-container-low) !important; }
+    [class~="bg-slate-100"] { background-color: var(--m3-surface-container) !important; }
+    [class~="bg-slate-200"] { background-color: var(--m3-surface-container-high) !important; }
+    [class~="bg-slate-800"], [class~="bg-slate-900"] { background-color: var(--m3-inverse-surface) !important; }
+    [class~="bg-[#3797f0]"] { background-color: var(--m3-primary) !important; }
+    [class~="hover:bg-[#1877f2]"]:hover { background-color: #004d84 !important; }
+    [class~="hover:bg-slate-50"]:hover, [class~="hover:bg-slate-100"]:hover { background-color: var(--m3-surface-container) !important; }
+    [class~="bg-sky-50"] { background-color: var(--m3-primary-container) !important; }
+    [class~="bg-blue-50"] { background-color: var(--m3-primary-container) !important; }
+    [class~="bg-rose-50"] { background-color: var(--m3-error-container) !important; }
+    [class~="hover:bg-rose-50"]:hover, [class~="hover:bg-rose-100"]:hover { background-color: var(--m3-error-container) !important; }
+    [class~="hover:bg-sky-100"]:hover { background-color: var(--m3-primary-container) !important; }
 
-    .typing-dot { width: 5px; height: 5px; border-radius: 50%; background: #9ca3af; animation: pulse 1.2s infinite ease-in-out; }
+    [class~="text-slate-900"], [class~="text-slate-800"], [class~="text-[#262626]"] { color: var(--m3-on-surface) !important; }
+    [class~="text-slate-700"], [class~="text-slate-600"] { color: var(--m3-on-surface-variant) !important; }
+    [class~="text-slate-500"], [class~="text-slate-400"], [class~="text-slate-300"] { color: var(--m3-outline) !important; }
+    [class~="text-[#3797f0]"], [class~="text-[#1877f2]"], [class~="text-sky-600"], [class~="text-sky-700"] { color: var(--m3-primary) !important; }
+    [class~="text-blue-700"], [class~="text-sky-800"] { color: var(--m3-on-primary-container) !important; }
+    [class~="text-rose-600"] { color: var(--m3-error) !important; }
+    [class~="hover:text-rose-600"]:hover { color: var(--m3-error) !important; }
+    [class~="hover:text-[#3797f0]"]:hover { color: var(--m3-primary) !important; }
+
+    [class~="border-[#e5e7eb]"], [class~="border-slate-100"], [class~="border-slate-200"],
+    [class~="border-slate-200/70"], [class~="border-slate-200/60"], [class~="border-slate-200/80"],
+    [class~="border-slate-300"] { border-color: var(--m3-outline-variant) !important; }
+    [class~="border-sky-200"], [class~="border-rose-200"] { border-color: transparent !important; }
+    [class~="divide-slate-50"] > :not([hidden]) ~ :not([hidden]) { border-color: var(--m3-surface-container) !important; }
+
+    /* Cards: tonal, no hard borders, soft elevation */
+    #tabContentHome [class~="bg-white"], #roomStatsModal [class~="bg-slate-50"],
+    #tutorialModal [class~="bg-slate-50"] {
+      border-color: transparent !important;
+      box-shadow: 0 1px 2px rgba(25,28,32,.06), 0 4px 16px rgba(25,28,32,.05) !important;
+    }
+    #roomStatsModal [class~="bg-white"] { box-shadow: none !important; }
+    #dropZone { border: 2px dashed var(--m3-outline-variant) !important; box-shadow: none !important; background: var(--m3-surface-container-low) !important; }
+    #dropZone.drag-over { border-color: var(--m3-primary) !important; background: var(--m3-primary-container) !important; }
+
+    /* Navigation rail / bar: M3E pill indicator */
+    #navBar { background: var(--m3-surface-container-low) !important; border-color: transparent !important; }
+    #navBar button {
+      min-width: 56px; min-height: 52px; border-radius: 999px !important;
+      color: var(--m3-on-surface-variant); transition: background .18s, color .18s;
+    }
+    #navBar button:hover { background: var(--m3-surface-container-high) !important; color: var(--m3-on-surface); }
+    #navBar .nav-item.active { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+    #navBar .nav-item.active .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+
+    /* Buttons: filled / tonal, generous touch targets */
+    button { min-height: 40px; }
+    #btnPickZip, #btnConfirmTutorial, #btnUnifiedSend { border-radius: 999px !important; }
+    #btnPickZip { min-height: 84px; border-radius: var(--m3-shape-xl) !important; }
+    #dropZone button { min-height: 84px; }
+    #btnClearCache, #btnRestoreMediaSettings { border-radius: 999px !important; min-height: 48px; }
+    #btnSaveIdentity, #btnForceUpdate { border-radius: 999px !important; background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+    #mediaNotice { background: var(--m3-inverse-surface) !important; color: var(--m3-inverse-on-surface) !important; border-radius: var(--m3-shape-l) !important; }
+    #mediaNotice button { border-radius: 999px !important; min-height: 40px; }
+    #cacheStatus { background: var(--m3-inverse-surface) !important; color: var(--m3-inverse-on-surface) !important; }
+
+    /* Segmented control (歷史 / AI 模擬) */
+    .m3-segmented { background: var(--m3-surface-container) !important; border-radius: 999px !important; padding: 4px !important; }
+    .m3-segmented button { border-radius: 999px !important; min-height: 40px; padding-left: 16px; padding-right: 16px; transition: background .18s, color .18s; }
+    .m3-segmented button.m3-seg-active { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; box-shadow: none !important; }
+    .m3-segmented button:not(.m3-seg-active) { color: var(--m3-on-surface-variant) !important; }
+
+    /* Inputs: filled text field look */
+    #chatSearchInput, #unifiedInput, #cfgApiKey, #cfgMyIdentity, #settingsModal input[type="text"] {
+      background: var(--m3-surface-container-high) !important;
+      border: 1px solid transparent !important;
+      border-radius: var(--m3-shape-l) !important;
+      min-height: 48px; color: var(--m3-on-surface);
+    }
+    #chatSearchInput:focus, #unifiedInput:focus, #cfgApiKey:focus, #cfgMyIdentity:focus {
+      background: var(--m3-surface-container-lowest) !important;
+      border-color: var(--m3-primary) !important;
+      box-shadow: 0 0 0 2px var(--m3-primary-container) !important; outline: none;
+    }
+    input[type="checkbox"] { accent-color: var(--m3-primary); width: 20px; height: 20px; }
+
+    /* Filter chips */
+    #tabContentHome label[class~="cursor-pointer"] {
+      background: var(--m3-surface-container-low) !important; border-color: var(--m3-outline-variant) !important;
+      border-radius: 999px !important; min-height: 44px; padding-left: 16px; padding-right: 16px;
+    }
+    #tabContentHome label[class~="cursor-pointer"]:has(input:checked) {
+      background: var(--m3-secondary-container) !important; border-color: transparent !important;
+      color: var(--m3-on-secondary-container) !important;
+    }
+
+    /* Chat list: tonal rows, selected state */
+    #unifiedChatList > div { border-radius: var(--m3-shape-l); margin: 2px 8px; min-height: 72px; }
+    #unifiedChatList > div:hover { background: var(--m3-surface-container) !important; }
+    #chatListCol, #chatRoomCol, #tabContentMessages { background: var(--m3-surface) !important; }
+    #chatListCol { border-color: transparent !important; }
+    #unifiedScrollBox { background: var(--m3-surface) !important; }
+
+    /* Message bubbles: expressive grouped corners */
+    .bubble-other { background-color: var(--ig-bubble-other); color: var(--ig-text-other); border-radius: 24px; }
+    .bubble-me { background-color: var(--ig-bubble-me); color: var(--ig-text-me); border-radius: 24px; }
+    .bubble-meta { background: var(--ig-bubble-meta); color: #ffffff; border-radius: 24px; }
+    .bubble-ai-analysis {
+      background: var(--m3-primary-container); border: none;
+      color: var(--m3-on-primary-container); border-radius: var(--m3-shape-l);
+    }
+    .group-first.bubble-other { border-bottom-left-radius: 8px; }
+    .group-middle.bubble-other { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+    .group-last.bubble-other { border-top-left-radius: 8px; border-bottom-left-radius: 24px; }
+    .group-first.bubble-me { border-bottom-right-radius: 8px; }
+    .group-middle.bubble-me { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+    .group-last.bubble-me { border-top-right-radius: 8px; border-bottom-right-radius: 24px; }
+
+    .typing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--m3-outline); animation: pulse 1.2s infinite ease-in-out; }
     .typing-dot:nth-child(2) { animation-delay: 0.2s; }
     .typing-dot:nth-child(3) { animation-delay: 0.4s; }
     @keyframes pulse { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
 
-    /* M3 Range Slider */
-    .range-slider-container { position: relative; height: 28px; display: flex; align-items: center; user-select: none; }
-    .range-slider-track { position: absolute; width: 100%; height: 6px; background: #e5e7eb; border-radius: 8px; }
-    .range-slider-highlight {
-      position: absolute; height: 8px; background: #3797f0; border-radius: 8px; z-index: 3; cursor: grab;
-      box-shadow: 0 1px 3px rgba(55, 151, 240, 0.4);
+    /* Modals: extra-large shape, tonal scrim */
+    #roomStatsModal, #tutorialModal, #settingsModal { background: rgba(25,28,32,.45) !important; }
+    #roomStatsModal > div, #tutorialModal > div, #settingsModal > div {
+      border-radius: var(--m3-shape-xl) !important; border: none !important;
+      background: var(--m3-surface-container-low) !important;
+      box-shadow: 0 8px 32px rgba(25,28,32,.22) !important;
     }
-    .range-slider-highlight:active { cursor: grabbing; background: #1877f2; }
+    #roomPersonaContainer > div {
+      background: var(--m3-surface-container-lowest) !important; border: none !important;
+      border-radius: var(--m3-shape-l) !important;
+      box-shadow: 0 1px 3px rgba(25,28,32,.07) !important;
+    }
+    #tagSuggestBox { background: var(--m3-surface-container-low) !important; border: none !important; border-radius: var(--m3-shape-l) !important; }
+    #tagSuggestBox > div { min-height: 44px; border-radius: var(--m3-shape-m) !important; }
+    #tagSuggestBox > div:hover { background: var(--m3-surface-container-high) !important; }
+
+    /* M3E range slider: thick track, pill thumb with gap */
+    .range-slider-container { position: relative; height: 40px; display: flex; align-items: center; user-select: none; }
+    .range-slider-track { position: absolute; width: 100%; height: 16px; background: var(--m3-surface-container-highest); border-radius: 999px; }
+    .range-slider-highlight {
+      position: absolute; height: 16px; background: var(--m3-primary); border-radius: 999px; z-index: 3; cursor: grab;
+    }
+    .range-slider-highlight:active { cursor: grabbing; background: #004d84; }
     .range-slider-input {
       position: absolute; width: 100%; pointer-events: none; appearance: none; -webkit-appearance: none; background: transparent; z-index: 4; margin: 0;
     }
     .range-slider-input::-webkit-slider-thumb {
-      pointer-events: auto; appearance: none; -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #ffffff; border: 2.5px solid #3797f0; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+      pointer-events: auto; appearance: none; -webkit-appearance: none; width: 12px; height: 44px;
+      border-radius: 999px; background: var(--m3-primary); border: 3px solid var(--m3-surface-container-lowest);
+      cursor: pointer; box-shadow: 0 1px 4px rgba(25,28,32,.3);
+    }
+    .range-slider-input::-moz-range-thumb {
+      pointer-events: auto; width: 12px; height: 44px; border-radius: 999px;
+      background: var(--m3-primary); border: 3px solid var(--m3-surface-container-lowest); cursor: pointer;
     }
 
-    /* Heatmap Grid */
-    .heatmap-cell { width: 11px; height: 11px; border-radius: 2.5px; flex-shrink: 0; transition: transform 0.12s; }
-    .heatmap-cell:hover { transform: scale(1.35); z-index: 10; }
+    /* Heatmap: M3E tonal cells */
+    .heatmap-cell {
+      width: 13px; height: 13px; border-radius: 4px; flex-shrink: 0;
+      transition: transform 0.12s; touch-action: manipulation;
+    }
+    .heatmap-cell:hover, .heatmap-cell:active { transform: scale(1.45); z-index: 10; outline: 2px solid var(--m3-primary); outline-offset: 1px; }
+    .heatmap-month { font-size: 10px; font-weight: 700; color: var(--m3-outline); height: 14px; line-height: 14px; white-space: nowrap; }
+    .heatmap-legend-cell { width: 13px; height: 13px; border-radius: 4px; display: inline-block; }
+    #heatmapGrid { background: var(--m3-surface-container-lowest) !important; border: none !important; border-radius: var(--m3-shape-l) !important; }
+
+    /* AI key prompt (conversational) */
+    .ai-key-card {
+      background: var(--m3-primary-container); color: var(--m3-on-primary-container);
+      border-radius: var(--m3-shape-l); padding: 16px; max-width: 85%;
+    }
+    .ai-key-card input {
+      background: var(--m3-surface-container-lowest); border: 1px solid transparent;
+      border-radius: 999px; min-height: 48px; padding: 0 18px; width: 100%;
+      font-size: 13px; color: var(--m3-on-surface); outline: none;
+    }
+    .ai-key-card input:focus { border-color: var(--m3-primary); box-shadow: 0 0 0 2px rgba(0,97,164,.25); }
+    .ai-key-card button {
+      background: var(--m3-primary); color: var(--m3-on-primary); border-radius: 999px;
+      min-height: 48px; padding: 0 22px; font-weight: 800; font-size: 13px; flex-shrink: 0;
+    }
+    .ai-key-card button:disabled { opacity: .4; }
 
     /* RWD Support */
     @media (max-width: 767px) {
       .mobile-view-list #chatListCol { display: flex !important; width: 100% !important; }
       .mobile-view-list #chatRoomCol { display: none !important; }
       .mobile-view-room #chatListCol { display: none !important; }
-      .mobile-view-room #chatRoomCol { 
+      .mobile-view-room #chatRoomCol {
         display: flex !important; width: 100% !important; height: 100% !important; position: absolute !important; inset: 0 !important;
       }
+      #navBar { padding-bottom: env(safe-area-inset-bottom); }
     }
     @media (min-width: 768px) {
       #chatListCol { display: flex !important; width: 21rem !important; }
@@ -306,12 +487,12 @@
               <span class="material-symbols-outlined text-[20px]">waving_hand</span>
             </button>
 
-            <div class="bg-slate-100 p-1 rounded-2xl flex items-center text-[11px] font-bold ml-1">
-              <button id="modeBtnHistory" class="px-3 py-1 rounded-xl bg-white text-slate-900 shadow-xs flex items-center gap-1 transition">
+            <div class="m3-segmented flex items-center text-[11px] font-bold ml-1">
+              <button id="modeBtnHistory" class="m3-seg-active flex items-center gap-1 transition">
                 <span class="material-symbols-outlined text-[15px]">history</span>
                 <span>歷史</span>
               </button>
-              <button id="modeBtnAi" class="px-3 py-1 rounded-xl text-slate-500 hover:text-slate-800 flex items-center gap-1 transition">
+              <button id="modeBtnAi" class="flex items-center gap-1 transition">
                 <span class="material-symbols-outlined text-[15px]">smart_toy</span>
                 <span>AI 模擬</span>
               </button>
@@ -429,18 +610,18 @@
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70 space-y-2">
           <div class="flex justify-between items-center">
             <h4 class="text-xs font-bold text-slate-800">活躍熱度日曆</h4>
-            <span id="heatmapHoverTip" class="text-[11px] font-bold text-[#3797f0] font-mono">懸停查看日期訊息量</span>
+            <span id="heatmapHoverTip" class="text-[11px] font-bold text-[#3797f0] font-mono">點選或懸停查看日期訊息量</span>
           </div>
           <div id="heatmapScrollBox" class="overflow-x-auto smooth-scroll pb-1">
             <div id="heatmapGrid" class="flex gap-1 min-w-[550px] p-2 bg-white rounded-xl border border-slate-200"></div>
           </div>
           <div class="flex items-center justify-end gap-1.5 text-[10px] text-slate-400 pt-0.5">
             <span>少</span>
-            <span class="w-2.5 h-2.5 rounded-[2px] bg-[#ebedf0]"></span>
-            <span class="w-2.5 h-2.5 rounded-[2px] bg-[#bae6fd]"></span>
-            <span class="w-2.5 h-2.5 rounded-[2px] bg-[#7dd3fc]"></span>
-            <span class="w-2.5 h-2.5 rounded-[2px] bg-[#38bdf8]"></span>
-            <span class="w-2.5 h-2.5 rounded-[2px] bg-[#0284c7]"></span>
+            <span class="heatmap-legend-cell" style="background:#e6e8ef"></span>
+            <span class="heatmap-legend-cell" style="background:#d1e4ff"></span>
+            <span class="heatmap-legend-cell" style="background:#9ecaff"></span>
+            <span class="heatmap-legend-cell" style="background:#2e7fc2"></span>
+            <span class="heatmap-legend-cell" style="background:#004d84"></span>
             <span>多</span>
           </div>
         </div>
@@ -581,7 +762,7 @@
 
   <script>
     // 版本字串：每次改版更新，讓使用者能在設定裡確認是不是最新版
-    const APP_VERSION = 'v2026.12.26-6';
+    const APP_VERSION = 'v2026.12.26-7';
     document.getElementById('appVersion').innerText = APP_VERSION;
     // 強制更新：只清 Cache Storage + 繞過 HTTP 快取重新載入，不動 IndexedDB 對話/圖片資料
     document.getElementById('btnForceUpdate').addEventListener('click', async () => {
@@ -2399,7 +2580,7 @@
           labels: friendsOnly.map(x => x[0]),
           datasets: [{
             data: friendsOnly.map(x => x[1]),
-            backgroundColor: '#3797f0',
+            backgroundColor: '#0061a4',
             borderRadius: 8,
             barPercentage: 0.6,
             categoryPercentage: 0.8
@@ -2580,13 +2761,53 @@ ${transcript}
     modeBtnHistory.addEventListener('click', () => switchMode('history'));
     modeBtnAi.addEventListener('click', () => switchMode('ai'));
 
+
+    // AI 模擬未填金鑰：對話式提示（助理氣泡＋輸入框＋送出），不跳設定頁
+    function renderAiKeyPrompt() {
+      if (localStorage.getItem('GEMINI_API_KEY')) return;
+      if (document.getElementById('aiKeyPrompt')) return;
+      const wrap = document.createElement('div');
+      wrap.id = 'aiKeyPrompt';
+      wrap.className = 'flex gap-2 items-start w-full mb-2';
+      wrap.innerHTML = `
+        <div class="w-7 shrink-0 flex items-center justify-center">${createAvatarEl('Meta AI', 28).outerHTML}</div>
+        <div class="ai-key-card space-y-3">
+          <p class="text-[13px] leading-relaxed font-medium">先填入 Gemini API Key 才能開始模擬。金鑰只存在這台裝置的瀏覽器裡，不會上傳到其他地方。</p>
+          <div class="flex gap-2 items-center">
+            <input type="password" id="aiKeyInput" placeholder="貼上 Gemini API Key" autocomplete="off">
+            <button id="aiKeySubmit" disabled>送出</button>
+          </div>
+          <p id="aiKeyError" class="hidden text-[11px] font-bold" style="color:#ba1a1a"></p>
+        </div>`;
+      chatMessageFlow.appendChild(wrap);
+      const input = wrap.querySelector('#aiKeyInput');
+      const submit = wrap.querySelector('#aiKeySubmit');
+      const error = wrap.querySelector('#aiKeyError');
+      input.addEventListener('input', () => { submit.disabled = !input.value.trim(); });
+      const doSubmit = () => {
+        const key = input.value.trim();
+        if (!key) return;
+        localStorage.setItem('GEMINI_API_KEY', key);
+        const cfg = document.getElementById('cfgApiKey');
+        if (cfg) cfg.value = key;
+        input.value = '';
+        // 氣泡只顯示已設定，不留金鑰明文
+        wrap.querySelector('.ai-key-card').innerHTML =
+          '<p class="text-[13px] leading-relaxed font-medium">金鑰已設定 ✅ 現在在下方輸入訊息，就能開始 AI 模擬了。</p>';
+        wrap.removeAttribute('id');
+        unifiedInput.focus();
+      };
+      submit.addEventListener('click', doSubmit);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSubmit(); } });
+    }
+
     async function switchMode(mode, forceRefresh = false) {
       currentMode = mode;
       const msgs = chatMap[currentChatKey] || [];
 
       if (mode === 'history') {
-        modeBtnHistory.className = 'px-3 py-1 rounded-xl bg-white text-slate-900 shadow-xs flex items-center gap-1 transition';
-        modeBtnAi.className = 'px-3 py-1 rounded-xl text-slate-500 hover:text-slate-800 flex items-center gap-1 transition';
+        modeBtnHistory.className = 'm3-seg-active flex items-center gap-1 transition';
+        modeBtnAi.className = 'flex items-center gap-1 transition';
 
         btnExportJson.classList.remove('hidden');
         btnHistoryClearAi.classList.remove('hidden');
@@ -2610,8 +2831,8 @@ ${transcript}
         });
 
       } else {
-        modeBtnAi.className = 'px-3 py-1 rounded-xl bg-white text-slate-900 shadow-xs flex items-center gap-1 transition';
-        modeBtnHistory.className = 'px-3 py-1 rounded-xl text-slate-500 hover:text-slate-800 flex items-center gap-1 transition';
+        modeBtnAi.className = 'm3-seg-active flex items-center gap-1 transition';
+        modeBtnHistory.className = 'flex items-center gap-1 transition';
 
         btnExportJson.classList.add('hidden');
         btnHistoryClearAi.classList.add('hidden');
@@ -2630,6 +2851,7 @@ ${transcript}
         if (activeAiTasks.has(currentChatKey)) {
           showAiTyping(currentChatKey, activeAiTasks.get(currentChatKey).typingTarget);
         }
+        renderAiKeyPrompt();
       }
 
       setTimeout(() => unifiedScrollBox.scrollTop = unifiedScrollBox.scrollHeight, 40);
@@ -3067,7 +3289,7 @@ ${transcript}
         type: 'bar',
         data: {
           labels: Array.from({length: 24}, (_, i) => `${i}點`),
-          datasets: [{ data: hours, backgroundColor: '#3797f0', borderRadius: 4 }]
+          datasets: [{ data: hours, backgroundColor: '#0061a4', borderRadius: 8 }]
         },
         options: {
           responsive: true,
@@ -3106,32 +3328,48 @@ ${transcript}
       for (let i = numWeeks * 7 - 1; i >= 0; i--) {
         const d = new Date(today);
         d.setDate(d.getDate() - i);
-        days.push(d.toISOString().split('T')[0]);
+        days.push(d);
       }
 
+      // M3E tonal blue scale (surface-container-high -> primary dark)
+      const heatColor = (count) => {
+        if (count === 0) return '#e6e8ef';
+        const ratio = count / maxCount;
+        if (ratio < 0.25) return '#d1e4ff';
+        if (ratio < 0.5) return '#9ecaff';
+        if (ratio < 0.75) return '#2e7fc2';
+        return '#004d84';
+      };
+
+      let lastMonth = -1;
       for (let w = 0; w < numWeeks; w++) {
         const col = document.createElement('div');
         col.className = 'flex flex-col gap-1';
 
+        // 月份標籤：該週第一天進入新月份時顯示
+        const firstDay = days[w * 7];
+        const monthLabel = document.createElement('div');
+        monthLabel.className = 'heatmap-month';
+        if (firstDay.getMonth() !== lastMonth) {
+          monthLabel.innerText = `${firstDay.getMonth() + 1}月`;
+          lastMonth = firstDay.getMonth();
+        }
+        col.appendChild(monthLabel);
+
         for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
-          const dateStr = days[w * 7 + dayIdx];
+          const d = days[w * 7 + dayIdx];
+          const dateStr = d.toISOString().split('T')[0];
           const count = heatmapData[dateStr] || 0;
 
           const cell = document.createElement('div');
           cell.className = 'heatmap-cell cursor-pointer';
+          cell.style.backgroundColor = heatColor(count);
+          cell.title = `${dateStr}：${count.toLocaleString()} 則`;
 
-          if (count === 0) cell.style.backgroundColor = '#ebedf0';
-          else {
-            const ratio = count / maxCount;
-            if (ratio < 0.25) cell.style.backgroundColor = '#bae6fd';
-            else if (ratio < 0.5) cell.style.backgroundColor = '#7dd3fc';
-            else if (ratio < 0.75) cell.style.backgroundColor = '#38bdf8';
-            else cell.style.backgroundColor = '#0284c7';
-          }
-
-          cell.addEventListener('mouseenter', () => {
-            tip.innerText = `${dateStr}：${count.toLocaleString()} 則`;
-          });
+          const showTip = () => { tip.innerText = `${dateStr}：${count.toLocaleString()} 則`; };
+          cell.addEventListener('mouseenter', showTip);
+          cell.addEventListener('click', showTip);
+          cell.addEventListener('touchstart', showTip, { passive: true });
           col.appendChild(cell);
         }
         container.appendChild(col);
@@ -3236,6 +3474,7 @@ ${transcript}
         }
         await dbPut("ai_history", currentChatKey, []);
         chatMessageFlow.innerHTML = '';
+        renderAiKeyPrompt();
       }
     });
 
@@ -3301,6 +3540,13 @@ ${transcript}
 
       if (currentMode === 'history') {
         await handleHistoryAiAnalysis(text);
+      } else if (!localStorage.getItem('GEMINI_API_KEY')) {
+        unifiedInput.value = text;
+        btnUnifiedSend.disabled = false;
+        renderAiKeyPrompt();
+        const keyInput = document.getElementById('aiKeyInput');
+        if (keyInput) keyInput.focus();
+        unifiedScrollBox.scrollTop = unifiedScrollBox.scrollHeight;
       } else {
         const userMsgObj = { sender: myIdentity || '我', content: text, timestamp_ms: Date.now() };
         renderMessageCluster([userMsgObj], chatMessageFlow, 'bottom');
@@ -3381,7 +3627,7 @@ ${sampleLogs}
 
       try {
         const key = localStorage.getItem('GEMINI_API_KEY');
-        if (!key) throw new Error("請先至設定填寫 Gemini API Key");
+        if (!key) { loadingBubble.remove(); renderAiKeyPrompt(); return; }
 
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${FIXED_MODEL}:generateContent?key=${key}`;
         const res = await fetch(url, {
@@ -3531,7 +3777,7 @@ ${sampleLogs}
 
     async function callGeminiAPI(chatKey, userText, signal, isNudge = false, nudgeTarget = null) {
       const key = localStorage.getItem('GEMINI_API_KEY');
-      if (!key) throw new Error("請先至設定填寫 Gemini API Key");
+      if (!key) throw new Error("尚未設定 Gemini API Key");
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${FIXED_MODEL}:generateContent?key=${key}`;
 
