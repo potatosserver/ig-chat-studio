@@ -147,10 +147,10 @@
         </div>
         <div>
           <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">載入對話資料</h2>
-          <p class="text-xs text-slate-500 mt-1">選取 <code>messages &gt; inbox</code> 資料夾開始</p>
+          <p class="text-xs text-slate-500 mt-1">選取整個匯出資料夾（或 <code>messages</code>／<code>inbox</code>）開始；選整個資料夾才能顯示照片、影片與語音</p>
         </div>
         <button onclick="document.getElementById('folderInput').click()" class="w-full bg-[#3797f0] hover:bg-[#1877f2] text-white py-3 rounded-2xl text-xs font-bold transition shadow-sm">
-          選取 inbox 資料夾
+          選取匯出資料夾
         </button>
         <div id="loaderBox" class="hidden space-y-2 pt-2">
           <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
@@ -159,6 +159,13 @@
           <p id="loaderText" class="text-[11px] text-slate-400 font-mono">正在讀取...</p>
         </div>
       </div>
+    </div>
+
+    <div id="mediaNotice" class="hidden absolute bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white text-xs rounded-2xl shadow-xl px-4 py-3 flex items-center gap-3 max-w-[92%]">
+      <span id="mediaNoticeText">圖片尚未載入</span>
+      <button id="btnSupplementMedia" class="bg-[#3797f0] hover:bg-[#1877f2] font-bold px-3 py-1.5 rounded-xl shrink-0">補選資料夾</button>
+      <button id="btnDismissMediaNotice" class="text-slate-300 hover:text-white shrink-0" title="關閉">✕</button>
+      <input type="file" id="mediaFolderInput" webkitdirectory directory multiple class="hidden">
     </div>
 
     <!-- -------------------------------------------- -->
@@ -386,6 +393,8 @@
               <span class="text-[9px] text-slate-400">各類網站 (排除GIF)</span>
             </div>
           </div>
+          <div id="roomShareBreakdown" class="flex flex-wrap gap-1.5 pt-1"></div>
+          <p id="roomShareSource" class="text-[10px] text-slate-400"></p>
         </div>
 
         <!-- 圓餅圖：成員佔比 -->
@@ -487,7 +496,7 @@
             </div>
           </div>
           <div class="space-y-1.5">
-            <h4 class="font-bold text-slate-900">6. 等待 Email 下載通知並解壓縮出 inbox 資料夾</h4>
+            <h4 class="font-bold text-slate-900">6. 等待 Email 下載通知、解壓縮後選取整個匯出資料夾（或 messages／inbox）</h4>
             <div class="bg-slate-100 rounded-xl overflow-hidden aspect-video flex items-center justify-center text-slate-400">
               <img src="img/img6.png" onerror="this.parentElement.innerHTML='<span class=\'p-4\'>[img/img6.png]</span>'" class="w-full h-full object-cover">
             </div>
@@ -540,56 +549,195 @@
 
   <script>
     // ==========================================
-    // 3 大類元素精準識別器
-    // 1. reels_posts: 短影音與貼文 (轉發附件、IG Reels/Posts、Threads、YouTube Shorts、FB)
-    // 2. media: 影音媒體 (圖片、自傳影片、語音、貼圖、GIF)
-    // 3. links: 外部網址 (排除 GIF 的一般網頁連結)
+    // 分享/媒體分類器：用 URL API 解析 host + path 分段判斷，
+    // 不用 regex 猜網址類型（regex 只用來從文字裡抽出網址）。
+    // 真實匯出對照（128,245 則、share 16,416 則）：
+    //   IG /reel/ 9,929、/p/ 2,271、/stories/ 142、個人頁 15；
+    //   Threads /@user/post/ 2,217、/share/ 1；TikTok 196；
+    //   youtu.be 66（短網址無法判斷是否 Shorts，一律算一般影片）、
+    //   /shorts/ 51、/watch 13、/live/ 2、music/playlist 等 6；
+    //   Giphy 608；share 無 link 151。
+    // 來源判斷：share 存在且 link 不在 content 裡 = 轉發分享（15,419）；
+    //   link 同時出現在 content = 使用者自己貼的網址被 IG 包成 share（997）；
+    //   沒有 share、content 裡的裸網址 = 貼的網址。
+    // 「傳送了N個附件」系統文字只當備援，不能單獨決定類型。
     // ==========================================
+    // === CLASSIFIER START ===
     const RE_ATTACHMENT = /^.*傳送了\s*\d+\s*[個份]附件.*$/i;
-    const RE_ATTACHMENT_RAW = /.*\\u00e5\\u0082\\u00b3\\u00e9\\u0080\\u0081\\u00e4\\u00ba\\u0086\s*\d+\s*(\\u00e5\\u0080\\u008b|\\u00e4\\u00bb\\u00bd)\\u00e9\\u0099\\u0084\\u00e4\\u00bb\\u00b6.*/i;
-    const RE_IG_REEL_POST = /https?:\/\/(?:www\.)?instagram\.com\/(?:reel|p)\/[\w-]+/i;
-    const RE_THREADS = /https?:\/\/(?:www\.)?threads\.(?:com|net)\/@[\w.-]+\/post\/[\w-]+/i;
-    const RE_YT_SHORTS = /https?:\/\/(?:www\.)?(?:youtube\.com\/shorts\/|youtu\.be\/)[\w-]+/i;
-    const RE_FB_VIDEO = /https?:\/\/(?:www\.)?facebook\.com\/share\/[vr]\/[\w-]+/i;
+    const RE_URL_IN_TEXT = /https?:\/\/[^\s<>"'）】」]+/gi;
 
-    const RE_GIPHY = /https?:\/\/media\d*\.giphy\.com\/media\/[\w/-]+/i;
-    const RE_ANY_URL = /https?:\/\/[^\s]+/i;
+    const SHARE_TYPE_LABELS = {
+      ig_reel: 'Reels', ig_post: 'IG 貼文', ig_story: '限時動態', ig_profile: 'IG 個人頁',
+      threads_post: 'Threads 貼文', threads_share: 'Threads 分享',
+      yt_shorts: 'YouTube Shorts', yt_video: 'YouTube 影片', yt_other: 'YouTube 連結',
+      tiktok: 'TikTok', fb_video: 'Facebook 影片', gif: 'GIF',
+      photo: '照片', video: '影片', audio: '語音', sticker: '貼圖',
+      share_unknown: '分享', link: '連結'
+    };
+    // 細分類型 -> 既有 3 大類（統計相容）
+    const SHARE_TYPE_CATEGORY = {
+      ig_reel: 'reels_posts', ig_post: 'reels_posts', ig_story: 'reels_posts',
+      threads_post: 'reels_posts', threads_share: 'reels_posts',
+      yt_shorts: 'reels_posts', yt_video: 'reels_posts',
+      tiktok: 'reels_posts', fb_video: 'reels_posts', share_unknown: 'reels_posts',
+      photo: 'media', video: 'media', audio: 'media', gif: 'media', sticker: 'media',
+      ig_profile: 'links', yt_other: 'links', link: 'links'
+    };
 
-    function getMediaCategory(content) {
-      if (!content) return null;
+    function classifyUrl(urlStr) {
+      if (!urlStr || typeof urlStr !== 'string') return null;
+      let u;
+      try { u = new URL(urlStr.trim()); } catch { return null; }
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+      const host = u.hostname.toLowerCase().replace(/^www\./, '');
+      const segs = u.pathname.split('/').filter(Boolean).map(x => {
+        try { return decodeURIComponent(x); } catch { return x; }
+      });
+      const first = (segs[0] || '').toLowerCase();
 
-      // 1. 短影音與貼文 (IG預設轉發文字「傳送了X個附件」、Reels、Threads、Post、[分享])
-      if (RE_ATTACHMENT.test(content) || RE_ATTACHMENT_RAW.test(content) ||
-          RE_IG_REEL_POST.test(content) || RE_THREADS.test(content) ||
-          RE_YT_SHORTS.test(content) || RE_FB_VIDEO.test(content) ||
-          content === '[分享]') {
-        return 'reels_posts';
+      // Giphy 是 IG 內建 GIF：只有 media*.giphy.com/media/... 是 GIF 檔本身，
+      // giphy.com 其他頁面（如首頁）只是一般連結
+      if (/^media\d*\.giphy\.com$/.test(host) && first === 'media') return 'gif';
+
+      if (host === 'instagram.com' || host.endsWith('.instagram.com')) {
+        if (first === 'reel' || first === 'reels') return 'ig_reel';
+        if (first === 'p' || first === 'tv') return 'ig_post';
+        if (first === 'stories' || first === 'story') return 'ig_story';
+        // /_u/<user> 或 /<user>（單段、非系統路徑）= 個人頁
+        const systemPaths = new Set(['explore', 'accounts', 'direct', 'about', 'legal', 'developer', 'api']);
+        if (first === '_u' || (segs.length === 1 && first && !systemPaths.has(first))) return 'ig_profile';
+        return 'link';
       }
 
-      // 2. 影音媒體 (圖片、影片、語音、貼圖、Giphy GIF)
-      if (RE_GIPHY.test(content) || ['[照片]', '[影片]', '[語音]', '[貼圖]', '[媒體/互動]'].includes(content)) {
-        return 'media';
+      if (host === 'threads.com' || host === 'threads.net' ||
+          host.endsWith('.threads.com') || host.endsWith('.threads.net')) {
+        if (segs.some(x => x.toLowerCase() === 'post')) return 'threads_post';
+        if (first === 'share') return 'threads_share';
+        return 'link';
       }
 
-      // 3. 外部網址 (排除 Giphy 之後的其他一般超連結)
-      if (RE_ANY_URL.test(content)) {
-        return 'links';
+      // youtu.be 是一般短網址，無法判斷是否 Shorts，不可當 Shorts
+      if (host === 'youtu.be') return segs.length ? 'yt_video' : 'yt_other';
+      if (host === 'music.youtube.com') return 'yt_other';
+      if (host === 'youtube.com' || host.endsWith('.youtube.com') ||
+          host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com')) {
+        if (first === 'shorts') return 'yt_shorts';       // 只有 /shorts/ 才是 Shorts
+        if (first === 'watch' || first === 'live' || first === 'embed' || first === 'v') return 'yt_video';
+        return 'yt_other';  // playlist / channel / post / @user 等
       }
 
+      if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return 'tiktok';
+
+      if (host === 'fb.watch') return 'fb_video';
+      if (host === 'facebook.com' || host.endsWith('.facebook.com')) {
+        if ((first === 'share' && ['v', 'r'].includes((segs[1] || '').toLowerCase())) ||
+            first === 'reel' || first === 'reels' || first === 'watch' || first === 'videos') return 'fb_video';
+        return 'link';
+      }
+
+      return 'link';
+    }
+
+    function extractUrls(text) {
+      if (!text) return [];
+      return (text.match(RE_URL_IN_TEXT) || []).map(x => x.replace(/[.,;:!?]+$/, ''));
+    }
+
+    // 回傳 { type, category, source, url } 或 null（純文字訊息）
+    // source: 'forwarded' 轉發分享 / 'pasted' 自己貼的網址 / 'structured' 媒體欄位 / 'system' 系統文字備援
+    function classifyMessage(msg) {
+      if (!msg) return null;
+      if (typeof msg === 'string') msg = { content: msg };
+      const content = msg.content || '';
+
+      if (msg.photos?.length) return { type: 'photo', category: 'media', source: 'structured', url: '' };
+      if (msg.videos?.length) return { type: 'video', category: 'media', source: 'structured', url: '' };
+      if (msg.audio_files?.length) return { type: 'audio', category: 'media', source: 'structured', url: '' };
+      if (msg.gifs?.length) return { type: 'gif', category: 'media', source: 'structured', url: '' };
+      if (msg.sticker) return { type: 'sticker', category: 'media', source: 'structured', url: '' };
+
+      if (msg.share) {
+        const link = msg.share.link || '';
+        if (!link) return { type: 'share_unknown', category: 'reels_posts', source: 'forwarded', url: '' };
+        const type = classifyUrl(link) || 'link';
+        // link 同時出現在 content = 自己貼的；不在 = 轉發（content 只有系統文字）
+        const pasted = content.includes(link) ||
+          extractUrls(content).some(x => x === link);
+        return { type, category: SHARE_TYPE_CATEGORY[type] || 'links',
+                 source: pasted ? 'pasted' : 'forwarded', url: link };
+      }
+
+      const urls = extractUrls(content);
+      if (urls.length) {
+        // 多個網址時以第一個可辨識的平台類型為準，否則第一個一般連結
+        let chosen = null;
+        for (const url of urls) {
+          const type = classifyUrl(url);
+          if (!type) continue;
+          if (!chosen) chosen = { type, url };
+          if (type !== 'link') { chosen = { type, url }; break; }
+        }
+        if (chosen) return { type: chosen.type, category: SHARE_TYPE_CATEGORY[chosen.type] || 'links',
+                             source: 'pasted', url: chosen.url };
+      }
+
+      // 備援：只有系統附件文字、沒有 share 欄位（舊快取/已刪除內容）
+      if (RE_ATTACHMENT.test(content) || content === '[分享]') {
+        return { type: 'share_unknown', category: 'reels_posts', source: 'system', url: '' };
+      }
+      const placeholders = { '[照片]': 'photo', '[影片]': 'video', '[語音]': 'audio', '[GIF]': 'gif', '[貼圖]': 'sticker' };
+      if (placeholders[content]) return { type: placeholders[content], category: 'media', source: 'system', url: '' };
       return null;
     }
 
-    function isMediaOrPostMessage(content) {
-      const cat = getMediaCategory(content);
+    function getMediaCategory(msg) {
+      const c = classifyMessage(msg);
+      return c ? c.category : null;
+    }
+
+    function isMediaOrPostMessage(msg) {
+      const cat = getMediaCategory(msg);
       return cat === 'reels_posts' || cat === 'media';
+    }
+    // === CLASSIFIER END ===
+
+    function formatCallDuration(sec) {
+      const n = Number(sec);
+      if (!isFinite(n) || n < 0) return '';
+      const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), ss = Math.floor(n % 60);
+      return h ? `${h} 小時 ${m} 分 ${ss} 秒` : (m ? `${m} 分 ${ss} 秒` : `${ss} 秒`);
+    }
+
+    // 列表預覽 / AI 逐字稿用的純文字摘要（結構化訊息沒有 content 時也有字）
+    function messagePreview(m) {
+      if (!m) return '';
+      if (m.call_duration != null) return `📞 通話 ${formatCallDuration(m.call_duration)}`;
+      const parts = [];
+      if (m.content) parts.push(m.content);
+      if (m.photos?.length) parts.push(`[照片 ×${m.photos.length}]`);
+      if (m.videos?.length) parts.push(`[影片 ×${m.videos.length}]`);
+      if (m.audio_files?.length) parts.push('[語音]');
+      if (m.gifs?.length) parts.push('[GIF]');
+      if (m.share) {
+        const c = classifyMessage(m);
+        const label = SHARE_TYPE_LABELS[c?.type] || '分享';
+        parts.push(`[${label}]${m.share.share_text ? ' ' + m.share.share_text : (m.share.original_content_owner ? ' @' + m.share.original_content_owner : '')}`);
+      }
+      return parts.join(' ') || '[媒體/互動]';
     }
 
     // ==========================================
     // 狀態管理與並發佇列
     // ==========================================
     let allMessages = [];
-    let chatMap = {};
+    let chatMap = {};      // key -> messages（與 allMessages 共用同一批物件）
+    let chatMeta = {};     // key -> { key, title, participants[] }
     let directChatCache = {};
+    let mediaByBasename = {};   // 匯出資料夾裡的實際媒體 File，依檔名索引
+    const mediaObjectUrls = new Map();       // File -> object URL
+    const mediaBlobUrls = new Map();         // uri -> object URL（IndexedDB Blob）
+    let mediaCacheKeys = new Set();          // IndexedDB 裡已存 Blob 的 uri
+    let mediaCacheIncomplete = false;        // Blob 存不下（配額）時提示補選資料夾
     let myIdentity = '';
     let chartInstances = {};
     const FIXED_MODEL = 'gemini-3.5-flash-lite';
@@ -610,7 +758,7 @@
     let globalMaxTimestamp = 0;
 
     const DB_NAME = "IG_Chat_Studio_DB_V2";
-    const DB_VERSION = 1;
+    const DB_VERSION = 2;  // v2 新增 media store 存圖片 Blob，快取重載也能顯示
 
     function openDB() {
       return new Promise((res, rej) => {
@@ -619,6 +767,7 @@
           const db = e.target.result;
           if (!db.objectStoreNames.contains("archive")) db.createObjectStore("archive");
           if (!db.objectStoreNames.contains("ai_history")) db.createObjectStore("ai_history");
+          if (!db.objectStoreNames.contains("media")) db.createObjectStore("media");
         };
         req.onsuccess = (e) => res(e.target.result);
         req.onerror = (e) => rej(e);
@@ -645,6 +794,217 @@
       });
     }
 
+    async function dbGetAllKeys(store) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const req = db.transaction(store, "readonly").objectStore(store).getAllKeys();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = (e) => rej(e);
+      });
+    }
+
+    // 批次存圖片 Blob；配額不足時整批失敗回傳 false，由呼叫端降級提示補選資料夾
+    async function dbPutMediaBatch(entries) {
+      if (!entries.length) return true;
+      const db = await openDB();
+      return new Promise((res) => {
+        const tx = db.transaction("media", "readwrite");
+        const store = tx.objectStore("media");
+        for (const [uri, blob] of entries) store.put(blob, uri);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => res(false);
+        tx.onabort = () => res(false);
+      });
+    }
+
+    function debounce(fn, ms) {
+      let t = null;
+      return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+    }
+
+    function chatTitleOf(key) { return chatMeta[key]?.title || key; }
+
+    // 由 allMessages 衍生 chatMap（同一批物件，不複製），快取只存一份
+    function deriveChatMap() {
+      chatMap = {};
+      for (const m of allMessages) {
+        m.date = new Date(m.timestamp_ms);
+        if (!chatMap[m.chat]) chatMap[m.chat] = [];
+        chatMap[m.chat].push(m);
+        if (!chatMeta[m.chat]) chatMeta[m.chat] = { key: m.chat, title: m.chatTitle || m.chat, participants: [] };
+      }
+      for (const k in chatMap) chatMap[k].sort((a, b) => a.timestamp_ms - b.timestamp_ms);
+      allMessages.sort((a, b) => a.timestamp_ms - b.timestamp_ms);
+    }
+
+    // 快取只存一份 messages + 對話 meta；舊格式（allMessages+chatMap 兩份）也能載入
+    async function saveArchive() {
+      const messages = allMessages.map(({ date, ...rest }) => rest);
+      await dbPut("archive", "data", { version: 2, messages, chats: chatMeta, myIdentity });
+    }
+
+    function loadArchive(cached) {
+      if (!cached || typeof cached !== 'object') return false;
+      const msgs = Array.isArray(cached.messages) ? cached.messages
+                 : Array.isArray(cached.allMessages) ? cached.allMessages : null;
+      if (!msgs || !msgs.length) return false;
+      if (!msgs.every(m => m && typeof m.chat === 'string' && isFinite(m.timestamp_ms))) return false;
+      allMessages = msgs;
+      chatMeta = (cached.chats && typeof cached.chats === 'object') ? cached.chats : {};
+      myIdentity = cached.myIdentity || '';
+      deriveChatMap();
+      rebuildDirectChatCache();
+      return true;
+    }
+
+    // ==========================================
+    // 媒體對應：uri（如 your_instagram_activity/messages/inbox/<chat>/photos/x.jpg）
+    // 對應使用者選取資料夾裡的 File。選根目錄/messages/inbox/單一對話都用路徑尾段比對。
+    // 真實匯出：photos uri 7,609 個（.jpg 6,982、.png 308、.webp 40、
+    // 無副檔名 264、http CDN 網址 15），照片約 313MB。
+    // ==========================================
+    // === MEDIA MATCH START ===
+    const MEDIA_EXT_RE = /\.(jpe?g|png|gif|webp|heic|mp4|mov|m4a|mp3|ogg|wav)$/i;
+    const MEDIA_DIR_NAMES = new Set(['photos', 'videos', 'audio_files', 'gifs', 'stickers']);
+
+    // 無副檔名的媒體檔也要索引：看它是不是在 photos/videos/audio_files 等資料夾下，
+    // 或瀏覽器給的 MIME type 是 image/video/audio。
+    function isMediaFile(file) {
+      if (!file || /\.json$/i.test(file.name)) return false;
+      if (MEDIA_EXT_RE.test(file.name)) return true;
+      if (file.type && /^(image|video|audio)\//.test(file.type)) return true;
+      const segs = (file.webkitRelativePath || '').split('/').filter(Boolean);
+      return segs.slice(0, -1).some(x => MEDIA_DIR_NAMES.has(x.toLowerCase()));
+    }
+
+    function indexMediaFiles(allFiles) {
+      for (const url of mediaObjectUrls.values()) URL.revokeObjectURL(url);
+      mediaObjectUrls.clear();
+      mediaByBasename = {};
+      let count = 0;
+      for (const f of allFiles) {
+        if (isMediaFile(f)) {
+          (mediaByBasename[f.name] ||= []).push(f);
+          count++;
+        }
+      }
+      return count;
+    }
+
+    function findMediaFile(uri) {
+      if (!uri || /^https?:\/\//i.test(uri)) return null;
+      const segs = uri.split('/').filter(Boolean).map(x => {
+        try { return decodeURIComponent(x); } catch { return x; }
+      });
+      const base = segs[segs.length - 1];
+      const candidates = mediaByBasename[base] || [];
+      let best = null, bestScore = 0, tie = false;
+      for (const f of candidates) {
+        const fsegs = (f.webkitRelativePath || f.name).split('/').filter(Boolean);
+        let score = 0;
+        while (score < segs.length && score < fsegs.length &&
+               segs[segs.length - 1 - score] === fsegs[fsegs.length - 1 - score]) score++;
+        if (score > bestScore) { bestScore = score; best = f; tie = false; }
+        else if (score === bestScore && score > 0) tie = true;
+      }
+      // 尾段吻合 ≥2 段（資料夾名+檔名）才算對應；同名多個且分不出來時不亂配。
+      // 例外：全資料夾只有一個同名檔時，檔名吻合就夠（選了 photos 資料夾本身等情況）。
+      if (bestScore >= 2 && !tie) return best;
+      if (candidates.length === 1 && bestScore >= 1) return best;
+      return null;
+    }
+    // === MEDIA MATCH END ===
+
+    // 同步可得的顯示網址：CDN 網址直用 / 本次選取的 File / 已載入的 Blob
+    function mediaSyncUrl(uri) {
+      if (!uri) return null;
+      if (/^https?:\/\//i.test(uri)) return uri;  // CDN 網址直接當 src，失敗時退回佔位
+      if (mediaBlobUrls.has(uri)) return mediaBlobUrls.get(uri);
+      const file = findMediaFile(uri);
+      if (!file) return null;
+      if (!mediaObjectUrls.has(file)) mediaObjectUrls.set(file, URL.createObjectURL(file));
+      return mediaObjectUrls.get(file);
+    }
+
+    // 非同步補齊：IndexedDB 裡的圖片 Blob（快取重載後顯示，不必重選資料夾）
+    async function mediaAsyncUrl(uri) {
+      const sync = mediaSyncUrl(uri);
+      if (sync) return sync;
+      if (!mediaCacheKeys.has(uri)) return null;
+      try {
+        const blob = await dbGet("media", uri);
+        if (!blob) { mediaCacheKeys.delete(uri); return null; }
+        const url = URL.createObjectURL(blob);
+        mediaBlobUrls.set(uri, url);
+        return url;
+      } catch { return null; }
+    }
+
+    function referencedImageUris() {
+      const uris = new Set();
+      for (const m of allMessages) {
+        for (const field of ['photos', 'gifs']) {
+          for (const it of (m[field] || [])) {
+            if (it.uri && !/^https?:\/\//i.test(it.uri)) uris.add(it.uri);
+          }
+        }
+      }
+      return uris;
+    }
+
+    // 把本次選取到的圖片 Blob 存進 IndexedDB，下次開頁不用重選資料夾就能顯示。
+    // 照片約 313MB 可能超配額：先用 storage.estimate 判斷，存不下就標記降級，
+    // 之後提示使用者「補選資料夾」只補媒體對應、不重新解析訊息。
+    async function persistImageBlobs() {
+      const uris = referencedImageUris();
+      const entries = [];
+      let totalBytes = 0;
+      for (const uri of uris) {
+        if (mediaCacheKeys.has(uri)) continue;
+        const file = findMediaFile(uri);
+        if (file) { entries.push([uri, file]); totalBytes += file.size || 0; }
+      }
+      if (!entries.length) return;
+      try {
+        if (navigator.storage?.estimate) {
+          const { quota = 0, usage = 0 } = await navigator.storage.estimate();
+          if (quota && totalBytes > (quota - usage) * 0.9) {
+            mediaCacheIncomplete = true;
+            return;
+          }
+        }
+      } catch { /* estimate 失敗就直接試存 */ }
+      const BATCH = 100;
+      for (let i = 0; i < entries.length; i += BATCH) {
+        const chunk = entries.slice(i, i + BATCH);
+        const ok = await dbPutMediaBatch(chunk);
+        if (!ok) { mediaCacheIncomplete = true; return; }
+        for (const [uri] of chunk) mediaCacheKeys.add(uri);
+      }
+    }
+
+    function countDisplayableImages() {
+      const uris = referencedImageUris();
+      let ok = 0;
+      for (const uri of uris) {
+        if (mediaCacheKeys.has(uri) || findMediaFile(uri)) ok++;
+      }
+      return { ok, total: uris.size };
+    }
+
+    function updateMediaNotice() {
+      const notice = document.getElementById('mediaNotice');
+      if (!notice || !allMessages.length) return;
+      const { ok, total } = countDisplayableImages();
+      if (total && ok < total) {
+        document.getElementById('mediaNoticeText').innerText =
+          `有 ${(total - ok).toLocaleString()} 張圖片尚未載入，補選匯出資料夾即可顯示（不用重新解析）`;
+        notice.classList.remove('hidden');
+      } else {
+        notice.classList.add('hidden');
+      }
+    }
+
     function getCurrentTimeContext() {
       const now = new Date();
       const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
@@ -662,17 +1022,22 @@
 
     function rebuildDirectChatCache() {
       directChatCache = {};
-      for (const title in chatMap) {
-        const msgs = chatMap[title] || [];
-        const humanSenders = new Set();
-        for (let i = 0; i < msgs.length; i++) {
-          const s = msgs[i].sender;
-          if (s && s.trim() !== '' && s !== 'Meta AI') {
-            humanSenders.add(s);
-            if (humanSenders.size > 2) break;
+      for (const key in chatMap) {
+        const participants = chatMeta[key]?.participants || [];
+        if (participants.length) {
+          // 用 participants 判斷：2 人（含自己）= 私訊，更多 = 群組
+          directChatCache[key] = participants.length <= 2;
+        } else {
+          // 舊快取沒有 participants，才退回發言者人數推測
+          const humanSenders = new Set();
+          for (const m of chatMap[key]) {
+            if (m.sender && m.sender.trim() !== '' && m.sender !== 'Meta AI') {
+              humanSenders.add(m.sender);
+              if (humanSenders.size > 2) break;
+            }
           }
+          directChatCache[key] = (humanSenders.size <= 2);
         }
-        directChatCache[title] = (humanSenders.size <= 2);
       }
     }
 
@@ -693,7 +1058,7 @@
         const lastSpeaker = [...pool].reverse().find(m => m.sender && m.sender !== myIdentity && m.sender !== 'Meta AI');
         return lastSpeaker ? lastSpeaker.sender : members[0];
       }
-      return chatKey;
+      return chatTitleOf(chatKey);
     }
 
     const AVATAR_COLORS = [
@@ -736,16 +1101,9 @@
       }
 
       try {
+        mediaCacheKeys = new Set(await dbGetAllKeys("media").catch(() => []));
         const cached = await dbGet("archive", "data");
-        if (cached && cached.allMessages && cached.allMessages.length > 0) {
-          allMessages = cached.allMessages;
-          chatMap = cached.chatMap;
-          myIdentity = cached.myIdentity || '';
-          allMessages.forEach(m => m.date = new Date(m.timestamp_ms));
-          for (let k in chatMap) chatMap[k].forEach(m => m.date = new Date(m.timestamp_ms));
-          rebuildDirectChatCache();
-          activateStudio();
-        }
+        if (loadArchive(cached)) activateStudio();
       } catch (err) {
         console.log("快取載入：", err);
       }
@@ -757,6 +1115,7 @@
       initSliderDrag();
       updateHomeCharts();
       initUnifiedChatList();
+      updateMediaNotice();
     }
 
     const navBar = document.getElementById('navBar');
@@ -794,7 +1153,7 @@
       if (val) {
         myIdentity = val;
         alert(`本人身分已校正為：${myIdentity}`);
-        await dbPut("archive", "data", { allMessages, chatMap, myIdentity });
+        await saveArchive();
         updateHomeCharts();
       }
     });
@@ -807,13 +1166,36 @@
     });
     document.getElementById('btnReupload').addEventListener('click', () => document.getElementById('folderInput').click());
 
+    // 補選資料夾只補媒體對應，不重新解析訊息（快取重載/Blob 超配額時用）
+    document.getElementById('btnSupplementMedia').addEventListener('click', () =>
+      document.getElementById('mediaFolderInput').click());
+    document.getElementById('btnDismissMediaNotice').addEventListener('click', () =>
+      document.getElementById('mediaNotice').classList.add('hidden'));
+    document.getElementById('mediaFolderInput').addEventListener('change', async (e) => {
+      const allFiles = Array.from(e.target.files);
+      if (!allFiles.length) return;
+      indexMediaFiles(allFiles);
+      await persistImageBlobs();
+      updateMediaNotice();
+      if (currentChatKey) switchMode(currentMode, true);  // 重繪目前聊天室讓圖片出現
+    });
+
+    // IG 匯出常見 latin1 mojibake（UTF-8 位元組被當 latin1 字元）。
+    // 只有全部碼位 ≤255 且能以 UTF-8 嚴格解碼時才轉；正常中文/emoji
+    // （碼位 >255）原樣保留，不會被 Uint8Array 截斷弄壞。
     function fixEncoding(str) {
-      if (!str) return '';
+      if (!str || typeof str !== 'string') return str || '';
+      for (let i = 0; i < str.length; i++) {
+        if (str.charCodeAt(i) > 255) return str;
+      }
       try {
-        const bytes = new Uint8Array([...str].map(c => c.charCodeAt(0)));
-        return new TextDecoder('utf-8').decode(bytes);
+        const bytes = Uint8Array.from(str, c => c.charCodeAt(0));
+        const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        // 解碼後若出現控制字元，多半不是 mojibake，保留原文
+        if (/[\u0000-\u0008\u000e-\u001f]/.test(decoded)) return str;
+        return decoded;
       } catch {
-        try { return decodeURIComponent(escape(str)); } catch { return str; }
+        return str;
       }
     }
 
@@ -827,19 +1209,31 @@
     // 資料夾解析
     // ==========================================
     const folderInput = document.getElementById('folderInput');
-    folderInput.addEventListener('change', (e) => {
-      const files = Array.from(e.target.files).filter(f => /message_\d+\.json$/i.test(f.name));
-      if (files.length) processFiles(files);
+    folderInput.addEventListener('change', async (e) => {
+      const allFiles = Array.from(e.target.files);
+      const files = allFiles.filter(f => /message_\d+\.json$/i.test(f.name));
+      if (files.length) processFiles(files, allFiles);
+      else if (allMessages.length && allFiles.length) {
+        // 選到的資料夾沒有訊息檔：當作補媒體，不重跑解析
+        indexMediaFiles(allFiles);
+        await persistImageBlobs();
+        updateMediaNotice();
+        if (currentChatKey) switchMode(currentMode, true);
+      }
     });
 
-    async function processFiles(files) {
+    async function processFiles(files, allFiles = files) {
       const loaderBox = document.getElementById('loaderBox');
       const loaderBar = document.getElementById('loaderBar');
       const loaderText = document.getElementById('loaderText');
       loaderBox.classList.remove('hidden');
+      document.getElementById('uploadOverlay').classList.remove('hidden');
+
+      // 索引選取資料夾裡的實際媒體檔（含無副檔名），供 uri 對應顯示
+      indexMediaFiles(allFiles);
 
       allMessages = [];
-      chatMap = {};
+      chatMeta = {};
       const deduplicateSet = new Set();
       const senderFreq = {};
       const now = Date.now();
@@ -855,7 +1249,18 @@
             const text = await file.text();
             const data = JSON.parse(text);
             const chatTitle = fixEncoding(data.title || '未知對話');
-            if (!chatMap[chatTitle]) chatMap[chatTitle] = [];
+            // 對話身分用 thread_path（沒有就用資料夾路徑），同名對話不合併
+            const folderPath = (file.webkitRelativePath || '').split('/').slice(0, -1).join('/');
+            const chatKey = data.thread_path || folderPath || chatTitle;
+            const participants = (data.participants || [])
+              .map(pt => fixEncoding(pt.name || '')).filter(Boolean);
+            if (!chatMeta[chatKey]) {
+              chatMeta[chatKey] = { key: chatKey, title: chatTitle, participants };
+            } else {
+              for (const name of participants) {
+                if (!chatMeta[chatKey].participants.includes(name)) chatMeta[chatKey].participants.push(name);
+              }
+            }
 
             if (Array.isArray(data.messages)) {
               for (const msg of data.messages) {
@@ -866,22 +1271,45 @@
                 if (ts > now + 7 * 86400000) continue;
 
                 const sender = fixEncoding(msg.sender_name || '未知');
-                let content = '';
-                if (msg.content) content = fixEncoding(msg.content);
-                else if (msg.photos?.length) content = '[照片]';
-                else if (msg.videos?.length) content = '[影片]';
-                else if (msg.audio_files?.length) content = '[語音]';
-                else if (msg.share) content = '[分享]';
-                else if (msg.sticker) content = '[貼圖]';
-                else content = '[媒體/互動]';
+                const item = {
+                  chat: chatKey,
+                  chatTitle,
+                  timestamp_ms: ts,
+                  sender,
+                  content: msg.content ? fixEncoding(msg.content) : ''
+                };
+                // 保留結構化欄位，不再壓成 [照片]/[分享]/[媒體/互動]
+                for (const field of ['photos', 'videos', 'audio_files', 'gifs']) {
+                  if (msg[field]?.length) {
+                    item[field] = msg[field].map(it => ({ uri: it.uri || '' })).filter(it => it.uri);
+                  }
+                }
+                if (msg.share) {
+                  item.share = {
+                    link: msg.share.link || '',
+                    share_text: msg.share.share_text ? fixEncoding(msg.share.share_text) : '',
+                    original_content_owner: msg.share.original_content_owner
+                      ? fixEncoding(msg.share.original_content_owner) : ''
+                  };
+                }
+                if (msg.reactions?.length) {
+                  item.reactions = msg.reactions.map(r => ({
+                    reaction: fixEncoding(r.reaction || ''),
+                    actor: fixEncoding(r.actor || '')
+                  })).filter(r => r.reaction);
+                }
+                if (msg.call_duration != null) item.call_duration = Number(msg.call_duration);
+                if (msg.sticker) item.sticker = true;
 
-                const hash = `${chatTitle}_${ts}_${sender}_${content.slice(0, 20)}`;
+                // 去重 key 用完整內容+類型，不只取前 20 字
+                const hash = JSON.stringify([chatKey, ts, sender, item.content,
+                  item.photos?.map(x => x.uri), item.videos?.map(x => x.uri),
+                  item.audio_files?.map(x => x.uri), item.gifs?.map(x => x.uri),
+                  item.share?.link, item.call_duration]);
                 if (deduplicateSet.has(hash)) continue;
                 deduplicateSet.add(hash);
 
-                const item = { chat: chatTitle, timestamp_ms: ts, date: new Date(ts), sender, content };
                 allMessages.push(item);
-                chatMap[chatTitle].push(item);
                 senderFreq[sender] = (senderFreq[sender] || 0) + 1;
               }
             }
@@ -900,17 +1328,11 @@
         .sort((a,b) => b[1] - a[1])[0];
       myIdentity = topSender ? topSender[0] : '';
 
-      allMessages.sort((a, b) => a.timestamp_ms - b.timestamp_ms);
-      Object.keys(chatMap).forEach(k => chatMap[k].sort((a, b) => a.timestamp_ms - b.timestamp_ms));
-
+      deriveChatMap();
       rebuildDirectChatCache();
-
-      await dbPut("archive", "data", {
-        allMessages: allMessages.map(m => ({ chat: m.chat, timestamp_ms: m.timestamp_ms, sender: m.sender, content: m.content })),
-        chatMap: Object.fromEntries(Object.entries(chatMap).map(([k, v]) => [k, v.map(m => ({ chat: m.chat, timestamp_ms: m.timestamp_ms, sender: m.sender, content: m.content }))])),
-        myIdentity
-      });
-
+      try { await saveArchive(); } catch (e) { console.error('快取存檔失敗', e); }
+      // 背景存圖片 Blob 供下次重載顯示；存不下會由提示條引導補選資料夾
+      persistImageBlobs().then(updateMediaNotice).catch(() => {});
       activateStudio();
     }
 
@@ -949,6 +1371,8 @@
       rangeLabelText.innerText = `${formatDate(t1).split(' ')[0]} 至 ${formatDate(t2).split(' ')[0]}`;
     }
 
+    const debouncedUpdateHomeCharts = debounce(updateHomeCharts, 180);
+
     function onRangeInput() {
       let v1 = Number(rangeStart.value);
       let v2 = Number(rangeEnd.value);
@@ -958,7 +1382,7 @@
         rangeEnd.value = temp;
       }
       updateRangeHighlight();
-      updateHomeCharts();
+      debouncedUpdateHomeCharts();
     }
 
     function initSliderDrag() {
@@ -1001,7 +1425,7 @@
         rangeStart.value = newV1;
         rangeEnd.value = newV2;
         updateRangeHighlight();
-        updateHomeCharts();
+        debouncedUpdateHomeCharts();
         if (e.cancelable) e.preventDefault();
       };
 
@@ -1039,7 +1463,7 @@
       const filtered = allMessages.filter(m => {
         if (m.timestamp_ms < startTime || m.timestamp_ms > endTime) return false;
         if (onlyDM && !directChatCache[m.chat]) return false;
-        if (excludeMedia && isMediaOrPostMessage(m.content)) return false;
+        if (excludeMedia && isMediaOrPostMessage(m)) return false;
         return true;
       });
 
@@ -1159,53 +1583,75 @@
 
     function initUnifiedChatList(query = '') {
       unifiedChatList.innerHTML = '';
-      const sortedKeys = Object.keys(chatMap).sort((a,b) => chatMap[b].length - chatMap[a].length);
+      const q = query.toLowerCase();
+      // 同名對話計數，顯示時加區別資訊
+      const titleCounts = {};
+      for (const k in chatMap) titleCounts[chatTitleOf(k)] = (titleCounts[chatTitleOf(k)] || 0) + 1;
+      // IG 式：依最後訊息時間排序
+      const sortedKeys = Object.keys(chatMap).sort((a, b) => {
+        const la = chatMap[a][chatMap[a].length - 1]?.timestamp_ms || 0;
+        const lb = chatMap[b][chatMap[b].length - 1]?.timestamp_ms || 0;
+        return lb - la;
+      });
 
-      sortedKeys.forEach(title => {
-        if (!query || title.toLowerCase().includes(query.toLowerCase())) {
-          const msgs = chatMap[title];
-          const lastMsg = msgs[msgs.length - 1];
-          const isDM = !!directChatCache[title];
+      sortedKeys.forEach(key => {
+        const meta = chatMeta[key] || { title: key, participants: [] };
+        const title = meta.title;
+        const participants = meta.participants || [];
+        // 搜尋同時比對標題與成員名
+        if (q && !title.toLowerCase().includes(q) &&
+            !participants.some(name => name.toLowerCase().includes(q))) return;
+        const msgs = chatMap[key];
+        const lastMsg = msgs[msgs.length - 1];
+        const isDM = !!directChatCache[key];
+        const others = participants.filter(name => name !== myIdentity);
+        const disambiguator = titleCounts[title] > 1 && others.length
+          ? `<p class="text-[10px] text-slate-400 truncate">${escapeHtml(others.join('、'))}</p>` : '';
 
-          const item = document.createElement('div');
-          item.className = 'px-4 py-3 flex items-center gap-3 hover:bg-slate-50 cursor-pointer transition';
-          item.id = `chatItem_${encodeURIComponent(title)}`;
-          item.innerHTML = `
-            ${createAvatarEl(title, 42).outerHTML}
-            <div class="flex-1 min-w-0">
-              <div class="flex justify-between items-baseline mb-0.5">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <h4 class="font-bold text-xs text-slate-900 truncate">${escapeHtml(title)}</h4>
-                  <span class="text-[9px] px-2 py-0.5 rounded-full font-bold shrink-0 ${isDM ? 'bg-sky-50 text-sky-600' : 'bg-slate-100 text-slate-600'}">${isDM ? '私訊' : '群組'}</span>
-                </div>
-                <span class="text-[10px] text-slate-400 shrink-0">${lastMsg ? formatDate(lastMsg.date).split(' ')[0] : ''}</span>
+        const item = document.createElement('div');
+        item.className = 'px-4 py-3 flex items-center gap-3 hover:bg-slate-50 cursor-pointer transition';
+        item.id = `chatItem_${encodeURIComponent(key)}`;
+        item.innerHTML = `
+          ${createAvatarEl(title, 42).outerHTML}
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between items-baseline mb-0.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <h4 class="font-bold text-xs text-slate-900 truncate">${escapeHtml(title)}</h4>
+                <span class="text-[9px] px-2 py-0.5 rounded-full font-bold shrink-0 ${isDM ? 'bg-sky-50 text-sky-600' : 'bg-slate-100 text-slate-600'}">${isDM ? '私訊' : '群組'}</span>
               </div>
-              <p class="text-[11px] text-slate-400 truncate item-last-msg">${lastMsg ? escapeHtml(lastMsg.content) : ''}</p>
+              <span class="text-[10px] text-slate-400 shrink-0">${lastMsg ? formatDate(lastMsg.date).split(' ')[0] : ''}</span>
             </div>
-          `;
-          item.addEventListener('click', () => openChatRoom(title));
-          unifiedChatList.appendChild(item);
-        }
+            ${disambiguator}
+            <p class="text-[11px] text-slate-400 truncate item-last-msg">${lastMsg ? escapeHtml(messagePreview(lastMsg)) : ''}</p>
+            <p class="text-[10px] text-slate-300">${msgs.length.toLocaleString()} 則訊息${participants.length ? ` · ${participants.length} 位成員` : ''}</p>
+          </div>
+        `;
+        item.addEventListener('click', () => openChatRoom(key));
+        unifiedChatList.appendChild(item);
       });
     }
 
-    chatSearchInput.addEventListener('input', (e) => initUnifiedChatList(e.target.value.trim()));
+    chatSearchInput.addEventListener('input', debounce((e) => initUnifiedChatList(e.target.value.trim()), 150));
 
-    async function openChatRoom(chatTitle) {
-      currentChatKey = chatTitle;
+    async function openChatRoom(chatKey) {
+      currentChatKey = chatKey;
+      const chatTitle = chatTitleOf(chatKey);
 
       tabContentMessages.classList.remove('mobile-view-list');
       tabContentMessages.classList.add('mobile-view-room');
       hideNavBarOnMobile();
 
-      const pool = chatMap[chatTitle] || [];
-      const participantSet = new Set(pool.map(m => m.sender).filter(s => s && s.trim() !== '' && s !== myIdentity && s !== 'Meta AI'));
-      aiGroupMembers = Array.from(participantSet);
+      const pool = chatMap[chatKey] || [];
+      const participants = chatMeta[chatKey]?.participants || [];
+      // 成員以 participants 為準（沒發言的人也算），舊快取才退回發言者
+      aiGroupMembers = participants.length
+        ? participants.filter(name => name !== myIdentity && name !== 'Meta AI')
+        : Array.from(new Set(pool.map(m => m.sender).filter(s => s && s.trim() !== '' && s !== myIdentity && s !== 'Meta AI')));
 
       document.getElementById('chatTitleHeader').innerText = chatTitle;
 
-      const totalMembersCount = aiGroupMembers.length + (myIdentity ? 1 : 0);
-      document.getElementById('chatSubHeader').innerText = `${totalMembersCount} 位成員`;
+      const totalMembersCount = participants.length || (aiGroupMembers.length + (myIdentity ? 1 : 0));
+      document.getElementById('chatSubHeader').innerText = `${totalMembersCount} 位成員 · ${pool.length.toLocaleString()} 則訊息`;
 
       const singleAvatarBox = document.getElementById('headerSingleAvatar');
       singleAvatarBox.innerHTML = '';
@@ -1214,7 +1660,7 @@
       const freq = {};
       pool.forEach(m => freq[m.sender] = (freq[m.sender] || 0) + 1);
       const memberProfiles = aiGroupMembers.map(name => `- 成員「${name}」：歷史累計發言 ${freq[name] || 0} 次。`).join('\n');
-      const transcript = pool.slice(-600).map(m => `[${m.sender}]: ${m.content}`).join('\n');
+      const transcript = pool.slice(-600).map(m => `[${m.sender}]: ${messagePreview(m)}`).join('\n');
 
       systemPromptBase = `
 你現在同時扮演此 Instagram 對話「${chatTitle}」裡的全員群組成員（除使用者「${myIdentity || '我'}」外），並兼任「Meta AI」助理。
@@ -1331,7 +1777,7 @@ ${transcript}
       const msgs = chatMap[currentChatKey] || [];
       if (!msgs.length) return;
 
-      document.getElementById('roomStatsModalTitle').innerText = `${currentChatKey}`;
+      document.getElementById('roomStatsModalTitle').innerText = chatTitleOf(currentChatKey);
       document.getElementById('roomStatsModalSub').innerText = `${msgs.length.toLocaleString()} 則紀錄 · ${formatDate(msgs[0].date).split(' ')[0]} ~ ${formatDate(msgs[msgs.length - 1].date).split(' ')[0]}`;
 
       const senderCounts = {};
@@ -1374,6 +1820,8 @@ ${transcript}
       let totalRoomReelsPosts = 0;
       let totalRoomMedia = 0;
       let totalRoomLinks = 0;
+      const fineCounts = {};       // 細分類型：ig_reel/ig_post/threads_post/yt_shorts/...
+      const sourceCounts = { forwarded: 0, pasted: 0 };
 
       humanMsgs.forEach(m => {
         senderCounts[m.sender] = (senderCounts[m.sender] || 0) + 1;
@@ -1390,9 +1838,12 @@ ${transcript}
 
         let content = m.content || '';
 
-        // 1. 3 大維度精確歸類
-        const cat = getMediaCategory(content);
-        if (cat) {
+        // 1. 分類：細分型別 + 3 大類 + 來源（轉發/自己貼）
+        const cls = classifyMessage(m);
+        const cat = cls?.category || null;
+        if (cls) {
+          fineCounts[cls.type] = (fineCounts[cls.type] || 0) + 1;
+          if (sourceCounts[cls.source] != null) sourceCounts[cls.source]++;
           senderMediaStats[m.sender][cat]++;
           if (cat === 'reels_posts') totalRoomReelsPosts++;
           else if (cat === 'media') totalRoomMedia++;
@@ -1432,6 +1883,22 @@ ${transcript}
       document.getElementById('roomTotalReelsPosts').innerText = totalRoomReelsPosts.toLocaleString();
       document.getElementById('roomTotalMedia').innerText = totalRoomMedia.toLocaleString();
       document.getElementById('roomTotalLinks').innerText = totalRoomLinks.toLocaleString();
+
+      // 細分數量（只顯示有的）：Reels/貼文/限動/Threads/YT/TikTok...
+      const breakdownOrder = ['ig_reel', 'ig_post', 'ig_story', 'threads_post', 'threads_share',
+        'yt_shorts', 'yt_video', 'yt_other', 'tiktok', 'fb_video', 'ig_profile',
+        'photo', 'video', 'audio', 'gif', 'share_unknown', 'link'];
+      const breakdownBox = document.getElementById('roomShareBreakdown');
+      breakdownBox.innerHTML = '';
+      for (const type of breakdownOrder) {
+        if (!fineCounts[type]) continue;
+        const chip = document.createElement('span');
+        chip.className = 'text-[10px] font-bold bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded-full';
+        chip.innerText = `${SHARE_TYPE_LABELS[type] || type} ${fineCounts[type].toLocaleString()}`;
+        breakdownBox.appendChild(chip);
+      }
+      document.getElementById('roomShareSource').innerText =
+        `其中轉發分享 ${sourceCounts.forwarded.toLocaleString()} 則、自己貼的網址 ${sourceCounts.pasted.toLocaleString()} 則`;
 
       const topIcebreaker = Object.entries(icebreakerCounts).sort((a,b) => b[1] - a[1])[0];
       const topStopper = Object.entries(stopperCounts).sort((a,b) => b[1] - a[1])[0];
@@ -1628,19 +2095,24 @@ ${transcript}
     btnExportJson.addEventListener('click', () => {
       if (!currentChatKey) return;
       const data = {
-        chat_name: currentChatKey,
-        messages: (chatMap[currentChatKey] || []).map(m => ({ sender: m.sender, datetime: formatDate(m.date), content: m.content }))
+        chat_name: chatTitleOf(currentChatKey),
+        messages: (chatMap[currentChatKey] || []).map(m => ({
+          sender: m.sender, datetime: formatDate(m.date), content: messagePreview(m),
+          ...(m.share ? { share: m.share } : {}),
+          ...(m.reactions ? { reactions: m.reactions } : {}),
+          ...(m.call_duration != null ? { call_duration: m.call_duration } : {})
+        }))
       };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `IG_${currentChatKey}_${Date.now()}.json`;
+      a.download = `IG_${chatTitleOf(currentChatKey)}_${Date.now()}.json`;
       a.click();
     });
 
     btnHistoryClearAi.addEventListener('click', async () => {
       if (!currentChatKey) return;
-      if (confirm(`確定清除與「${currentChatKey}」的所有 AI 問答紀錄？`)) {
+      if (confirm(`確定清除與「${chatTitleOf(currentChatKey)}」的所有 AI 問答紀錄？`)) {
         await dbPut("ai_history", `qa_${currentChatKey}`, []);
         switchMode('history', true);
       }
@@ -1648,7 +2120,7 @@ ${transcript}
 
     btnAiClearMem.addEventListener('click', async () => {
       if (!currentChatKey) return;
-      if (confirm(`確定清除與「${currentChatKey}」的 AI 模擬紀錄？`)) {
+      if (confirm(`確定清除與「${chatTitleOf(currentChatKey)}」的 AI 模擬紀錄？`)) {
         if (activeAiTasks.has(currentChatKey)) {
           activeAiTasks.get(currentChatKey).abortController.abort();
           activeAiTasks.delete(currentChatKey);
@@ -1779,12 +2251,12 @@ ${transcript}
       const topSendersStr = Object.entries(senders).sort((a,b)=>b[1]-a[1]).map(([name, c]) => `${name}: ${c}則`).join('、');
       const peakHour = hourly.indexOf(Math.max(...hourly));
 
-      const sampleLogs = msgs.slice(-600).map(m => `[${formatDate(m.date)}] ${m.sender}: ${m.content}`).join('\n');
+      const sampleLogs = msgs.slice(-600).map(m => `[${formatDate(m.date)}] ${m.sender}: ${messagePreview(m)}`).join('\n');
 
       const analysisPrompt = `
-你是一位 Instagram 對話資料分析專家。使用者正在查詢他與「${currentChatKey}」的紀錄。
+你是一位 Instagram 對話資料分析專家。使用者正在查詢他與「${chatTitleOf(currentChatKey)}」的紀錄。
 【概況】：
-- 對話：${currentChatKey}
+- 對話：${chatTitleOf(currentChatKey)}
 - 訊息總數：${msgs.length} 則
 - 區間：${formatDate(msgs[0].date)} 至 ${formatDate(msgs[msgs.length - 1].date)}
 - 發言分佈：${topSendersStr}
@@ -2033,6 +2505,190 @@ ${recentDialog || '（這是新對話的第一句）'}
       enqueueAiTask(currentChatKey, "[打招呼]", true, chosenMember);
     });
 
+    // 單則訊息內容：文字 + 結構化媒體/share/通話/reactions
+    function buildMessageContent(msg, isMe) {
+      const frag = document.createDocumentFragment();
+      const addPlaceholder = (label) => {
+        const div = document.createElement('div');
+        div.className = 'opacity-70';
+        div.innerText = label;
+        frag.appendChild(div);
+        return div;
+      };
+      // 文字裡的裸網址做成可點連結（用 URL API 驗證後才建 a 標籤）
+      const addText = (text) => {
+        const div = document.createElement('div');
+        const parts = text.split(/(https?:\/\/[^\s<>"'）】」]+)/gi);
+        for (const part of parts) {
+          if (/^https?:\/\//i.test(part) && classifyUrl(part)) {
+            const a = document.createElement('a');
+            a.href = part; a.target = '_blank'; a.rel = 'noopener noreferrer';
+            a.className = 'underline break-all';
+            a.innerText = part;
+            div.appendChild(a);
+          } else if (part) {
+            div.appendChild(document.createTextNode(part));
+          }
+        }
+        frag.appendChild(div);
+      };
+
+      // 單一媒體元素；圖片完整顯示不裁切，點擊開原圖
+      const makeMediaEl = (uri, kind, label, multi) => {
+        const wrap = document.createElement('div');
+        const showPlaceholder = () => {
+          wrap.innerHTML = '';
+          const d = document.createElement('div');
+          d.className = 'opacity-70';
+          d.innerText = label;
+          wrap.appendChild(d);
+        };
+        const render = (url) => {
+          if (!url) { showPlaceholder(); return; }
+          wrap.innerHTML = '';
+          let el;
+          if (kind === 'img') {
+            el = document.createElement('img');
+            el.loading = 'lazy'; el.alt = label;
+            // object-contain 完整顯示、不裁切；多圖時格狀小圖，單圖放大上限
+            el.className = multi
+              ? 'rounded-lg w-full h-36 object-contain bg-black/5 cursor-pointer'
+              : 'rounded-xl max-w-[280px] max-h-[360px] w-auto h-auto object-contain cursor-pointer';
+            el.addEventListener('click', () => window.open(url, '_blank'));
+            el.addEventListener('error', showPlaceholder);  // CDN 失效等情況退回佔位
+            el.src = url;
+          } else if (kind === 'video') {
+            el = document.createElement('video');
+            el.controls = true; el.preload = 'metadata';
+            el.className = 'rounded-xl max-w-[280px] max-h-72 w-auto object-contain';
+            el.addEventListener('error', showPlaceholder);
+            el.src = url;
+          } else {
+            el = document.createElement('audio');
+            el.controls = true; el.preload = 'metadata';
+            el.className = 'max-w-full';
+            el.addEventListener('error', showPlaceholder);
+            el.src = url;
+          }
+          wrap.appendChild(el);
+        };
+        const syncUrl = mediaSyncUrl(uri);
+        if (syncUrl) render(syncUrl);
+        else if (mediaCacheKeys.has(uri)) {
+          // Blob 在 IndexedDB 裡，非同步取回後直接顯示（快取重載不用重選資料夾）
+          const d = document.createElement('div');
+          d.className = 'opacity-50 text-[11px]';
+          d.innerText = '圖片載入中…';
+          wrap.appendChild(d);
+          mediaAsyncUrl(uri).then(render);
+        } else showPlaceholder();
+        return wrap;
+      };
+
+      const addMediaGroup = (items, kind, label) => {
+        if (!items?.length) return;
+        if (items.length === 1) {
+          const w = makeMediaEl(items[0].uri, kind, label, false);
+          w.className = 'my-0.5';
+          frag.appendChild(w);
+        } else {
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-2 gap-1 my-0.5 max-w-[300px]';
+          items.forEach(it => grid.appendChild(makeMediaEl(it.uri, kind, label, true)));
+          frag.appendChild(grid);
+        }
+      };
+
+      if (msg.call_duration != null) addText(`📞 通話 ${formatCallDuration(msg.call_duration)}`);
+
+      // 系統附件文字（「傳送了N個附件」）在有 share/媒體卡片時是重複資訊，不顯示；
+      // content 剛好就是 share 連結本身時也不重複顯示裸網址。
+      const hasStructured = !!(msg.share || msg.photos?.length || msg.videos?.length ||
+                               msg.audio_files?.length || msg.gifs?.length);
+      const isSystemText = msg.content && RE_ATTACHMENT.test(msg.content);
+      const isBareShareLink = msg.share?.link && msg.content === msg.share.link;
+      // content 裡的 Giphy 網址是 GIF 檔本身，直接顯示圖片、不當連結
+      const contentGifUrls = (!msg.share && msg.content)
+        ? extractUrls(msg.content).filter(u => classifyUrl(u) === 'gif') : [];
+      let displayContent = msg.content || '';
+      for (const u of contentGifUrls) displayContent = displayContent.split(u).join('').trim();
+      if (displayContent && !(hasStructured && isSystemText) && !isBareShareLink) addText(displayContent);
+      contentGifUrls.forEach(u => {
+        const w = makeMediaEl(u, 'img', '[GIF]', false);
+        w.className = 'my-0.5';
+        frag.appendChild(w);
+      });
+
+      addMediaGroup(msg.photos, 'img', '[照片]');
+      addMediaGroup(msg.videos, 'video', '[影片]');
+      addMediaGroup(msg.audio_files, 'audio', '[語音]');
+      addMediaGroup(msg.gifs, 'img', '[GIF]');
+      if (msg.sticker) addPlaceholder('[貼圖]');
+
+      if (msg.share && classifyMessage(msg)?.type === 'gif') {
+        // IG 內建 GIF：share.link 本身就是 GIF 檔，直接以 img 顯示，
+        // 不做連結卡片、不顯示裸網址；載入失敗由 makeMediaEl 退回 [GIF] 佔位
+        const w = makeMediaEl(msg.share.link, 'img', '[GIF]', false);
+        w.className = 'my-0.5';
+        frag.appendChild(w);
+      } else if (msg.share) {
+        const cls = classifyMessage(msg);
+        const card = document.createElement('div');
+        card.className = `mt-1 rounded-xl px-2.5 py-2 text-[11px] leading-snug ${isMe ? 'bg-white/20' : 'bg-slate-200/70'}`;
+        // 類型標籤 + 來源（轉發/自己貼），不只丟裸連結
+        const head = document.createElement('div');
+        head.className = 'flex items-center gap-1.5 flex-wrap';
+        const chip = document.createElement('span');
+        chip.className = `font-bold px-1.5 py-0.5 rounded-md ${isMe ? 'bg-white/25' : 'bg-white/80 text-slate-700'}`;
+        chip.innerText = SHARE_TYPE_LABELS[cls?.type] || '分享';
+        head.appendChild(chip);
+        if (cls?.source === 'forwarded' || cls?.source === 'pasted') {
+          const src = document.createElement('span');
+          src.className = 'opacity-60 text-[10px]';
+          src.innerText = cls.source === 'forwarded' ? '轉發' : '貼的網址';
+          head.appendChild(src);
+        }
+        if (msg.share.original_content_owner) {
+          const owner = document.createElement('span');
+          owner.className = 'font-bold opacity-80';
+          owner.innerText = `@${msg.share.original_content_owner}`;
+          head.appendChild(owner);
+        }
+        card.appendChild(head);
+        if (msg.share.share_text) {
+          const t = document.createElement('div');
+          t.className = 'mt-0.5';
+          t.innerText = msg.share.share_text;
+          card.appendChild(t);
+        }
+        if (msg.share.link) {
+          const a = document.createElement('a');
+          a.href = msg.share.link;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.className = 'underline break-all opacity-80 hover:opacity-100 block mt-0.5';
+          a.innerText = msg.share.link;
+          card.appendChild(a);
+        }
+        frag.appendChild(card);
+      }
+
+      if (!frag.childNodes.length) addPlaceholder('[媒體/互動]');
+
+      if (msg.reactions?.length) {
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap gap-1 mt-1';
+        msg.reactions.forEach(r => {
+          const chip = document.createElement('span');
+          chip.className = `text-[10px] px-1.5 py-0.5 rounded-full ${isMe ? 'bg-white/25' : 'bg-slate-200/80'}`;
+          chip.innerText = r.actor ? `${r.reaction} ${r.actor}` : r.reaction;
+          row.appendChild(chip);
+        });
+        frag.appendChild(row);
+      }
+      return frag;
+    }
+
     function renderMessageCluster(group, container, appendMode = 'bottom') {
       if (!group.length) return;
       const first = group[0];
@@ -2067,7 +2723,7 @@ ${recentDialog || '（這是新對話的第一句）'}
         bubble.className = `px-3.5 py-2 text-xs md:text-[13px] leading-relaxed break-words whitespace-pre-wrap ${
           isMe ? 'bubble-me' : (isMetaAI ? 'bubble-meta' : 'bubble-other')
         } ${pos}`;
-        bubble.innerText = msg.content;
+        bubble.appendChild(buildMessageContent(msg, isMe));
         stack.appendChild(bubble);
       });
 
