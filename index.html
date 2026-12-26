@@ -511,7 +511,7 @@
       background: rgba(25,28,32,.72); }
     #wrappedOverlay.hidden { display: none; }
     #wrappedCard { position: relative; width: min(100vw, 480px); height: min(100dvh, 880px); overflow: hidden;
-      border-radius: 0; transition: background .35s, color .35s; user-select: none; -webkit-user-select: none;
+      border-radius: 0; transition: background .65s ease, color .65s ease; --wrapped-accent: var(--m3-primary); user-select: none; -webkit-user-select: none;
       touch-action: pan-y; }
     @media (min-width: 640px) { #wrappedCard { border-radius: var(--m3-shape-xl); height: min(92dvh, 880px); } }
     #wrappedProgress { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 14px; right: 14px;
@@ -524,8 +524,40 @@
       background: rgba(255,255,255,.55); color: inherit; cursor: pointer; min-height: 40px; }
     #wrappedClose { width: 44px; height: 44px; border-radius: 999px; border: none; cursor: pointer;
       background: rgba(255,255,255,.55); color: inherit; font-size: 18px; font-weight: 800; }
-    #wrappedBody { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+    #wrappedBody { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center;
       padding: 84px 30px 96px; overflow-y: auto; }
+    /* 裝飾層：流動漸層＋等高線漣漪＋傾斜形狀＋大 emoji 浮水印＋顆粒質感 */
+    #wrappedDecor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+    .wrapped-gradient { position: absolute; inset: -35%;
+      background:
+        radial-gradient(42% 34% at 18% 22%, var(--wrapped-accent) 0%, transparent 70%),
+        radial-gradient(46% 38% at 86% 78%, var(--wrapped-accent) 0%, transparent 72%),
+        radial-gradient(30% 26% at 72% 12%, rgba(255,255,255,.75) 0%, transparent 70%);
+      opacity: .34; animation: wrappedDrift 14s ease-in-out infinite alternate; will-change: transform; }
+    @keyframes wrappedDrift {
+      from { transform: translate(-3%, -2%) rotate(-2deg) scale(1); }
+      to { transform: translate(3%, 3%) rotate(2.5deg) scale(1.09); } }
+    .wrapped-rings { position: absolute; width: 560px; height: 560px; right: -230px; top: -210px; border-radius: 50%;
+      background: repeating-radial-gradient(circle, transparent 0 34px, currentColor 34px 36px);
+      opacity: .16; animation: wrappedRipple 9s ease-in-out infinite alternate; will-change: transform; }
+    .wrapped-rings.r2 { width: 420px; height: 420px; right: auto; top: auto; left: -210px; bottom: -190px; opacity: .11;
+      animation-duration: 12s; animation-direction: alternate-reverse; }
+    @keyframes wrappedRipple { from { transform: scale(.94) rotate(0deg); } to { transform: scale(1.07) rotate(7deg); } }
+    .wrapped-shape { position: absolute; border: 3px solid currentColor; opacity: .20; }
+    .wrapped-shape.s1 { width: 118px; height: 118px; border-radius: 32px; left: -42px; top: 17%;
+      animation: wrappedFloat 8s ease-in-out infinite alternate; }
+    .wrapped-shape.s2 { width: 74px; height: 74px; border-radius: 50%; right: 9%; bottom: 15%;
+      animation: wrappedFloat 10s ease-in-out infinite alternate-reverse; }
+    .wrapped-shape.s3 { width: 150px; height: 44px; border-radius: 999px; right: -58px; top: 42%;
+      animation: wrappedFloat 11s ease-in-out infinite alternate; }
+    @keyframes wrappedFloat {
+      from { transform: translateY(-9px) rotate(-13deg); }
+      to { transform: translateY(13px) rotate(9deg); } }
+    #wrappedWatermark { position: absolute; right: -18px; bottom: 54px; font-size: 190px; line-height: 1;
+      opacity: .10; transform: rotate(-13deg); animation: wrappedFloat 12s ease-in-out infinite alternate; }
+    .wrapped-grain { position: absolute; inset: 0; opacity: .055; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    #wrappedConfetti { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
     .wrapped-kicker { font-size: 15px; font-weight: 800; letter-spacing: .14em; opacity: .75; margin-bottom: 14px; }
     .wrapped-big { font-size: clamp(56px, 17vw, 92px); font-weight: 900; line-height: 1.02; letter-spacing: -.03em;
       overflow-wrap: anywhere; }
@@ -536,26 +568,84 @@
     .wrapped-row .rank { font-size: 26px; font-weight: 900; min-width: 34px; opacity: .65; }
     .wrapped-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .wrapped-row .val { font-variant-numeric: tabular-nums; opacity: .85; white-space: nowrap; }
-    .wrapped-bar { height: 14px; border-radius: 999px; background: currentColor; opacity: .85; margin-top: 6px; }
+    .wrapped-bar { height: 14px; border-radius: 999px; background: currentColor; opacity: .85; margin-top: 6px;
+      transform-origin: left center; animation: wrappedBar .95s cubic-bezier(.2,.9,.25,1) both; }
+    @keyframes wrappedBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .wrapped-topbar { height: 10px; margin: 2px 0 4px 46px; opacity: .55; }
+    .wrapped-row.first { font-size: 22px; }
+    .wrapped-row.first .rank { opacity: 1; }
     .wrapped-share-row { margin-top: 16px; }
     .wrapped-share-row .lbl { display: flex; justify-content: space-between; font-size: 17px; font-weight: 800; }
-    .wrapped-summary { font-size: 17px; font-weight: 700; line-height: 2; margin-top: 18px; }
+    .wrapped-summary { font-size: clamp(15px, 4.4vw, 17px); font-weight: 700; line-height: 1.65; margin-top: 18px;
+      overflow-wrap: anywhere; word-break: break-word; }
+    .wrapped-summary > div { margin-top: 10px; }
+    .wrapped-summary > div:first-child { margin-top: 0; }
     #wrappedNav { position: absolute; left: 14px; right: 14px; bottom: max(16px, env(safe-area-inset-bottom));
       display: flex; justify-content: space-between; align-items: center; z-index: 6; gap: 10px; }
     #wrappedNav button { border: none; border-radius: 999px; padding: 12px 22px; font-weight: 800; font-size: 15px;
       cursor: pointer; background: rgba(255,255,255,.55); color: inherit; min-height: 48px; }
     #wrappedNav button:disabled { opacity: .35; cursor: default; }
     #wrappedDownload { background: var(--m3-primary) !important; color: var(--m3-on-primary) !important; }
-    .wrapped-anim { animation: wrappedIn .45s cubic-bezier(.2,.9,.25,1) both; }
+    #wrappedDownloadVideo { background: var(--m3-tertiary) !important; color: #ffffff !important; }
+    @media (max-width: 480px) { #wrappedNav button { padding: 12px 13px; font-size: 14px; } }
+    .wrapped-anim { animation: wrappedIn .55s cubic-bezier(.2,.9,.25,1) both; }
+    .wrapped-anim.from-next { animation-name: wrappedInNext; }
+    .wrapped-anim.from-prev { animation-name: wrappedInPrev; }
     @keyframes wrappedIn { from { opacity: 0; transform: translateY(26px) scale(.985); } to { opacity: 1; transform: none; } }
+    @keyframes wrappedInNext { from { opacity: 0; transform: translateX(54px) scale(.97); } to { opacity: 1; transform: none; } }
+    @keyframes wrappedInPrev { from { opacity: 0; transform: translateX(-54px) scale(.97); } to { opacity: 1; transform: none; } }
+    /* kinetic type：逐行 stagger 進場，大數字 overshoot 彈跳 */
+    .wrapped-anim > * { animation: wrappedLine .65s cubic-bezier(.2,.9,.25,1) both; }
+    .wrapped-anim > *:nth-child(1) { animation-delay: .02s; }
+    .wrapped-anim > *:nth-child(2) { animation-delay: .14s; }
+    .wrapped-anim > *:nth-child(3) { animation-delay: .28s; }
+    .wrapped-anim > *:nth-child(4) { animation-delay: .42s; }
+    .wrapped-anim > *:nth-child(5) { animation-delay: .56s; }
+    .wrapped-anim > *:nth-child(6) { animation-delay: .70s; }
+    .wrapped-anim > *:nth-child(7) { animation-delay: .84s; }
+    .wrapped-anim > *:nth-child(8) { animation-delay: .98s; }
+    @keyframes wrappedLine { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+    .wrapped-anim .wrapped-big { animation: wrappedPop .8s cubic-bezier(.18,1.55,.32,1) .12s both; transform-origin: left center; }
+    @keyframes wrappedPop {
+      0% { opacity: 0; transform: translateY(34px) scale(.82); }
+      62% { opacity: 1; transform: translateY(-4px) scale(1.045); }
+      100% { opacity: 1; transform: none; } }
+    .wrapped-list .wrapped-row, .wrapped-summary > div { animation: wrappedLine .6s cubic-bezier(.2,.9,.25,1) both; }
+    .wrapped-list .wrapped-row:nth-child(1), .wrapped-summary > div:nth-child(1) { animation-delay: .30s; }
+    .wrapped-list .wrapped-row:nth-child(2), .wrapped-summary > div:nth-child(2) { animation-delay: .44s; }
+    .wrapped-list .wrapped-row:nth-child(3), .wrapped-summary > div:nth-child(3) { animation-delay: .58s; }
+    .wrapped-list .wrapped-row:nth-child(4), .wrapped-summary > div:nth-child(4) { animation-delay: .72s; }
+    .wrapped-list .wrapped-row:nth-child(5), .wrapped-summary > div:nth-child(5) { animation-delay: .86s; }
+    .wrapped-summary > div:nth-child(6) { animation-delay: 1.00s; }
+    .wrapped-summary > div:nth-child(7) { animation-delay: 1.14s; }
     @media (prefers-reduced-motion: reduce) {
-      .wrapped-anim { animation: none; }
+      .wrapped-anim, .wrapped-anim > *, .wrapped-anim .wrapped-big, .wrapped-bar,
+      .wrapped-list .wrapped-row, .wrapped-summary > div,
+      .wrapped-gradient, .wrapped-rings, .wrapped-shape, #wrappedWatermark { animation: none !important; }
       #wrappedCard { transition: none; }
     }
     #btnWrappedAll { width: 100%; text-align: left; border: none; cursor: pointer; border-radius: var(--m3-shape-xl);
       padding: 20px 22px; background: var(--m3-tertiary-container); color: var(--m3-on-tertiary-container);
       display: flex; align-items: center; gap: 14px; box-shadow: var(--m3-elev-1); }
     #btnWrappedAll .material-symbols-outlined { font-size: 34px; }
+    /* 圖片燈箱（頁內預覽，不開新分頁） */
+    #lightbox { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center;
+      background: rgba(18,20,24,.94); }
+    #lightbox.hidden { display: none; }
+    #lightboxImg { max-width: 96vw; max-height: 88dvh; object-fit: contain; border-radius: var(--m3-shape-m);
+      touch-action: none; user-select: none; -webkit-user-select: none; cursor: zoom-in; }
+    #lightboxImg.zoomed { cursor: grab; }
+    .lightbox-btn { position: absolute; z-index: 2; width: 48px; height: 48px; border: none; border-radius: 999px;
+      background: var(--m3-surface-container-high); color: var(--m3-on-surface); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; }
+    .lightbox-btn:disabled { opacity: .35; cursor: default; }
+    #lightboxClose { top: max(14px, env(safe-area-inset-top)); right: 14px; }
+    #lightboxDownload { top: max(14px, env(safe-area-inset-top)); right: 74px; width: auto; padding: 0 18px; font-size: 14px; }
+    #lightboxPrev { left: 12px; top: 50%; transform: translateY(-50%); }
+    #lightboxNext { right: 12px; top: 50%; transform: translateY(-50%); }
+    #lightboxCounter { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      background: var(--m3-surface-container-high); color: var(--m3-on-surface); border-radius: 999px;
+      padding: 6px 14px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body class="flex flex-col md:flex-row bg-[#fafafa]">
@@ -815,6 +905,17 @@
   <!-- 年度聊天回顧（Wrapped 風格全螢幕故事卡） -->
   <div id="wrappedOverlay" class="hidden" role="dialog" aria-modal="true" aria-label="年度聊天回顧">
     <div id="wrappedCard">
+      <div id="wrappedDecor" aria-hidden="true">
+        <div class="wrapped-gradient"></div>
+        <div class="wrapped-rings"></div>
+        <div class="wrapped-rings r2"></div>
+        <div class="wrapped-shape s1"></div>
+        <div class="wrapped-shape s2"></div>
+        <div class="wrapped-shape s3"></div>
+        <div id="wrappedWatermark"></div>
+        <div class="wrapped-grain"></div>
+        <canvas id="wrappedConfetti"></canvas>
+      </div>
       <div id="wrappedProgress" aria-hidden="true"></div>
       <div id="wrappedTopBar">
         <select id="wrappedYearSelect" aria-label="選擇年份"></select>
@@ -824,12 +925,23 @@
       <div id="wrappedNav">
         <button id="wrappedPrev">上一張</button>
         <button id="wrappedDownload" class="hidden">下載 PNG</button>
+        <button id="wrappedDownloadVideo" class="hidden">下載影片</button>
         <button id="wrappedNext">下一張</button>
       </div>
     </div>
   </div>
 
   <!-- ============================================== -->
+  <!-- 圖片燈箱 -->
+  <div id="lightbox" class="hidden" role="dialog" aria-modal="true" aria-label="圖片預覽">
+    <img id="lightboxImg" alt="圖片預覽">
+    <button id="lightboxDownload" class="lightbox-btn">下載原圖</button>
+    <button id="lightboxClose" class="lightbox-btn" aria-label="關閉預覽">✕</button>
+    <button id="lightboxPrev" class="lightbox-btn" aria-label="上一張">‹</button>
+    <button id="lightboxNext" class="lightbox-btn" aria-label="下一張">›</button>
+    <div id="lightboxCounter"></div>
+  </div>
+
   <!-- 彈窗：單一聊天室深度數據分析 (3大元素精準收斂) -->
   <!-- ============================================== -->
   <div id="roomStatsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden" role="dialog" aria-modal="true">
@@ -4676,7 +4788,8 @@ ${recentDialog || '（這是新對話的第一句）'}
             el.className = multi
               ? 'rounded-lg w-full h-36 object-contain bg-black/5 cursor-pointer'
               : 'rounded-xl max-w-[280px] max-h-[300px] w-auto h-auto object-contain cursor-pointer border border-black/10';
-            el.addEventListener('click', () => window.open(url, '_blank'));
+            el.dataset.lightbox = '1'; el.dataset.uri = uri;
+            el.addEventListener('click', () => openLightbox(el));
             el.addEventListener('error', showPlaceholder);  // CDN 失效等情況退回佔位
             el.src = url;
           } else if (kind === 'video') {
@@ -4957,15 +5070,19 @@ ${recentDialog || '（這是新對話的第一句）'}
         year, scopeKey, total: 0, myTotal: 0, chars: 0, activeDays: 0,
         busiestDay: null, busiestCount: 0, top: [], shareTypes: [], shareTotal: 0,
         peakHour: -1, peakHourCount: 0, hourScope: 'all', longestStreak: 0,
-        lastStreak: 0, reactionKing: null, reactionKingCount: 0,
-        myEmoji: null, myEmojiCount: 0, firstDay: null, lastDay: null
+        lastStreak: 0, isGroup: !!opts.isGroup,
+        // emoji 口徑：全部/私訊=自己，群組=全員；內容逐則 + reaction 逐次
+        emojiScope: opts.isGroup ? 'all' : 'mine',
+        topEmoji: null, topEmojiUnits: 0, topEmojiMsgs: 0, topEmojiReactions: 0,
+        emojiTop: [], firstDay: null, lastDay: null
       };
       const dayCounts = new Map(), topCounts = new Map(), shareCounts = new Map();
-      const kingCounts = new Map(), emojiCounts = new Map();
+      const emojiCounts = new Map();
+      const emojiEntry = e => { let c = emojiCounts.get(e); if (!c) { c = { msgs: 0, reactions: 0, total: 0 }; emojiCounts.set(e, c); } return c; };
       const hoursMine = new Array(24).fill(0), hoursAll = new Array(24).fill(0);
       const SHARE_TYPES = new Set(['ig_reel','ig_post','ig_story','threads_post','threads_share',
         'yt_shorts','yt_video','yt_other','tiktok','fb_video','gif','link','share_unknown','ig_profile']);
-      const emojiRe = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+      const emojiRe = /\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\uFE0F)?)*/gu;
       for (const m of messages) {
         if (m.system || m.sender === 'Meta AI') continue;
         if (scopeKey && m.chat !== scopeKey) continue;
@@ -4999,15 +5116,27 @@ ${recentDialog || '（這是新對話的第一句）'}
           shareCounts.set(shareType, (shareCounts.get(shareType) || 0) + 1);
           s.shareTotal++;
         }
+        // 表情統計：訊息內容中的 emoji ＋ 訊息底下按的 reaction，合併計算。
+        // 口徑：全部/私訊只算自己（自己傳的內容、自己按的 reaction），群組算所有人。
+        const emojiMine = s.emojiScope === 'mine';
         if (m.reactions && m.reactions.length) {
           for (const r of m.reactions) {
-            if (mine && r.actor && r.actor !== myIdentity)
-              kingCounts.set(r.actor, (kingCounts.get(r.actor) || 0) + 1);
+            if (!r.actor || r.actor === 'Meta AI') continue;
+            if (emojiMine && r.actor !== myIdentity) continue;
+            let e = (r.reaction || '').trim();
+            if (e === '❤') e = '❤️';
+            if (!e || e === '🏷️' || !/\p{Extended_Pictographic}/u.test(e)) continue; // 貼圖佔位不算表情
+            const c = emojiEntry(e);
+            c.reactions++; c.total++;
           }
         }
-        if (mine && m.content && /[^\x00-\x7F]/.test(m.content)) {
+        if ((!emojiMine || mine) && m.content && /[^\x00-\x7F]/.test(m.content)) {
           const found = m.content.match(emojiRe);
-          if (found) for (const e of found) emojiCounts.set(e, (emojiCounts.get(e) || 0) + 1);
+          if (found) {
+            // 內容逐則計數：一則內重複只算一次分布，避免單則洗版
+            for (const e of new Set(found)) emojiEntry(e === '❤' ? '❤️' : e).msgs++;
+            for (const e of found) emojiEntry(e === '❤' ? '❤️' : e).total++;
+          }
         }
       }
       s.activeDays = dayCounts.size;
@@ -5031,8 +5160,17 @@ ${recentDialog || '（這是新對話的第一句）'}
         prev = t;
       }
       s.lastStreak = days.length ? run : 0;
-      for (const [name, n] of kingCounts) if (n > s.reactionKingCount) { s.reactionKingCount = n; s.reactionKing = name; }
-      for (const [e, n] of emojiCounts) if (n > s.myEmojiCount) { s.myEmojiCount = n; s.myEmoji = e; }
+      // 最常按的表情：單位 = 內容分布則數 + reaction 次數；至少 3 個單位才顯示，不硬湊
+      s.emojiTop = [...emojiCounts.entries()]
+        .map(([emoji, c]) => ({ emoji, msgs: c.msgs, reactions: c.reactions, total: c.total, units: c.msgs + c.reactions }))
+        .filter(c => c.units >= 3)
+        .sort((a, b) => b.units - a.units || b.total - a.total)
+        .slice(0, 5);
+      if (s.emojiTop.length) {
+        const t = s.emojiTop[0];
+        s.topEmoji = t.emoji; s.topEmojiUnits = t.units;
+        s.topEmojiMsgs = t.msgs; s.topEmojiReactions = t.reactions;
+      }
       return s;
     }
     function wrappedYears(messages, scopeKey) {
@@ -5058,12 +5196,12 @@ ${recentDialog || '（這是新對話的第一句）'}
     // === WRAPPED END ===
 
     const WRAPPED_THEMES = [
-      ['var(--m3-primary-container)', 'var(--m3-on-primary-container)'],
-      ['var(--m3-tertiary-container)', 'var(--m3-on-tertiary-container)'],
-      ['var(--m3-secondary-container)', 'var(--m3-on-secondary-container)'],
-      ['var(--m3-inverse-surface)', 'var(--m3-inverse-on-surface)'],
-      ['var(--m3-surface-container-high)', 'var(--m3-on-surface)'],
-      ['var(--m3-error-container)', 'var(--m3-on-error-container)']
+      ['var(--m3-primary-container)', 'var(--m3-on-primary-container)', 'var(--m3-primary)'],
+      ['var(--m3-tertiary-container)', 'var(--m3-on-tertiary-container)', 'var(--m3-tertiary)'],
+      ['var(--m3-secondary-container)', 'var(--m3-on-secondary-container)', 'var(--m3-secondary)'],
+      ['var(--m3-inverse-surface)', 'var(--m3-inverse-on-surface)', 'var(--m3-inverse-primary)'],
+      ['var(--m3-surface-container-high)', 'var(--m3-on-surface)', 'var(--m3-primary)'],
+      ['var(--m3-error-container)', 'var(--m3-on-error-container)', 'var(--m3-error)']
     ];
     let wrappedState = null; // { scopeKey, year, stats, cards, idx }
     let wrappedLastFocus = null;
@@ -5079,10 +5217,10 @@ ${recentDialog || '（這是新對話的第一句）'}
         const wk = '日一二三四五六'[new Date(y, mo - 1, da).getDay()];
         return `${y} 年 ${mo} 月 ${da} 日（週${wk}）`;
       };
-      cards.push({ html: `
+      cards.push({ kind: 'cover', watermark: '✨', html: `
         <div class="wrapped-kicker">年度聊天回顧</div>
         <div class="wrapped-big">${s.year}</div>
-        <div class="wrapped-sub">${escapeHtml(scopeName)}<br>點右邊看下一張，左邊回上一張</div>` });
+        <div class="wrapped-sub">${escapeHtml(scopeName)}</div>` });
       if (!s.total) {
         cards.push({ html: `
           <div class="wrapped-kicker">這一年</div>
@@ -5091,37 +5229,40 @@ ${recentDialog || '（這是新對話的第一句）'}
         return cards;
       }
       const wan = s.chars >= 10000 ? `，約 ${(s.chars / 10000).toFixed(1)} 萬字` : '';
-      cards.push({ html: `
+      cards.push({ kind: 'total', watermark: '💬', html: `
         <div class="wrapped-kicker">${s.year} 年，你們聊了</div>
         <div class="wrapped-big">${wrappedNum(s.total)}<span style="font-size:.38em"> 則</span></div>
         <div class="wrapped-sub">總共打了 ${s.chars.toLocaleString()} 個字${wan}，分佈在 ${s.activeDays.toLocaleString()} 天裡。</div>` });
-      if (s.busiestDay) cards.push({ html: `
+      if (s.busiestDay) cards.push({ kind: 'busiest', watermark: '🎉', confetti: true, html: `
         <div class="wrapped-kicker">最熱鬧的一天</div>
         <div class="wrapped-mid">${fmtDay(s.busiestDay)}</div>
         <div class="wrapped-big" style="margin-top:18px">${wrappedNum(s.busiestCount)}<span style="font-size:.38em"> 則</span></div>
         <div class="wrapped-sub">那天訊息量是平常的 ${(s.busiestCount / Math.max(1, s.total / Math.max(1, s.activeDays))).toFixed(1)} 倍。</div>` });
-      if (s.top.length) cards.push({ html: `
+      if (s.top.length) cards.push({ kind: 'top', watermark: '👑',
+        bars: s.top.map(t => ({ label: t.name, value: `${t.count.toLocaleString()} 則`, pct: t.count / s.top[0].count * 100 })), html: `
         <div class="wrapped-kicker">${s.scopeKey ? '發言 Top 5' : '聊天對象 Top 5'}</div>
-        <div class="wrapped-mid">${escapeHtml(s.top[0].name)}</div>
+        <div class="wrapped-mid">👑 ${escapeHtml(s.top[0].name)}</div>
         <div class="wrapped-list">${s.top.map((t, i) => `
-          <div class="wrapped-row"><span class="rank">${i + 1}</span>
+          <div class="wrapped-row${i === 0 ? ' first' : ''}" style="animation-delay:${(0.30 + i * 0.15).toFixed(2)}s"><span class="rank">${i === 0 ? '👑' : i + 1}</span>
           <span class="name">${escapeHtml(t.name)}</span>
-          <span class="val">${t.count.toLocaleString()} 則</span></div>`).join('')}
+          <span class="val">${t.count.toLocaleString()} 則</span></div>
+          <div class="wrapped-bar wrapped-topbar" style="width:calc(${(t.count / s.top[0].count * 100).toFixed(1)}% - 46px);animation-delay:${(0.34 + i * 0.15).toFixed(2)}s"></div>`).join('')}
         </div>` });
       if (s.shareTotal) {
         const topShares = s.shareTypes.slice(0, 5);
-        cards.push({ html: `
+        cards.push({ kind: 'share', watermark: '🔗',
+          bars: topShares.map(t => ({ label: SHARE_TYPE_LABELS[t.type] || t.type, value: `${t.count.toLocaleString()} · ${t.pct.toFixed(0)}%`, pct: t.pct })), html: `
           <div class="wrapped-kicker">最常分享</div>
           <div class="wrapped-mid">${escapeHtml(SHARE_TYPE_LABELS[topShares[0].type] || topShares[0].type)}</div>
           <div class="wrapped-sub">今年共分享 ${s.shareTotal.toLocaleString()} 則連結與轉發。</div>
-          ${topShares.map(t => `
+          ${topShares.map((t, i) => `
             <div class="wrapped-share-row">
               <div class="lbl"><span>${escapeHtml(SHARE_TYPE_LABELS[t.type] || t.type)}</span>
               <span>${t.count.toLocaleString()} · ${t.pct.toFixed(0)}%</span></div>
-              <div class="wrapped-bar" style="width:${Math.max(4, t.pct).toFixed(1)}%"></div>
+              <div class="wrapped-bar" style="width:${Math.max(4, t.pct).toFixed(1)}%;animation-delay:${(0.34 + i * 0.15).toFixed(2)}s"></div>
             </div>`).join('')}` });
       }
-      if (s.peakHour >= 0 && s.peakHourCount) cards.push({ html: `
+      if (s.peakHour >= 0 && s.peakHourCount) cards.push({ kind: 'hour', watermark: '🕐', html: `
         <div class="wrapped-kicker">${s.hourScope === 'mine' ? '你最常傳訊息的時段' : '這個對話最活躍的時段'}</div>
         <div class="wrapped-big">${String(s.peakHour).padStart(2, '0')}:00</div>
         <div class="wrapped-mid" style="margin-top:10px">${wrappedHourTitle(s.peakHour)}</div>
@@ -5129,18 +5270,22 @@ ${recentDialog || '（這是新對話的第一句）'}
       if (s.longestStreak) {
         const now = new Date();
         const lastIsRecent = s.lastDay && (now - Date.parse(s.lastDay + 'T12:00:00')) < 2 * 86400000;
-        cards.push({ html: `
+        cards.push({ kind: 'streak', watermark: '🔥', html: `
           <div class="wrapped-kicker">連續聊天</div>
           <div class="wrapped-big">${wrappedNum(s.longestStreak)}<span style="font-size:.38em"> 天</span></div>
           <div class="wrapped-sub">最長連續 ${s.longestStreak} 天都有聊天${lastIsRecent && s.lastStreak > 1 ? `，目前已經連續 ${s.lastStreak} 天，還在進行中` : ''}。</div>` });
       }
-      if (s.reactionKing || s.myEmoji) cards.push({ html: `
-        <div class="wrapped-kicker">反應王</div>
-        ${s.reactionKing ? `<div class="wrapped-mid">${escapeHtml(s.reactionKing)}</div>
-        <div class="wrapped-sub">最常對你的訊息按讚或反應，今年共 ${s.reactionKingCount.toLocaleString()} 次。</div>` :
-        `<div class="wrapped-mid">今年沒有人對你的訊息留下反應紀錄</div>`}
-        ${s.myEmoji ? `<div class="wrapped-big" style="margin-top:26px">${escapeHtml(s.myEmoji)}</div>
-        <div class="wrapped-sub">你最常用的 emoji，今年出現 ${s.myEmojiCount.toLocaleString()} 次。</div>` : ''}` });
+      if (s.topEmoji) cards.push({ kind: 'emoji', watermark: s.topEmoji,
+        bars: s.emojiTop.map(t => ({ label: t.emoji, value: `${t.units.toLocaleString()} 次`, pct: t.units / Math.max(1, s.emojiTop[0].units) * 100 })), html: `
+        <div class="wrapped-kicker">${s.emojiScope === 'all' ? '大家最常按的表情' : '你最常按的表情'}</div>
+        <div class="wrapped-big">${escapeHtml(s.topEmoji)}</div>
+        <div class="wrapped-sub">今年共 ${s.topEmojiUnits.toLocaleString()} 次（訊息裡 ${s.topEmojiMsgs.toLocaleString()} 則 · 按的反應 ${s.topEmojiReactions.toLocaleString()} 次）。</div>
+        ${s.emojiTop.length > 1 ? `<div class="wrapped-list">${s.emojiTop.map((t, i) => `
+          <div class="wrapped-row${i === 0 ? ' first' : ''}" style="animation-delay:${(0.30 + i * 0.15).toFixed(2)}s"><span class="rank">${i === 0 ? '⭐' : i + 1}</span>
+          <span class="name">${escapeHtml(t.emoji)}</span>
+          <span class="val">${t.units.toLocaleString()} 次</span></div>
+          <div class="wrapped-bar wrapped-topbar" style="width:calc(${(t.units / Math.max(1, s.emojiTop[0].units) * 100).toFixed(1)}% - 46px);animation-delay:${(0.34 + i * 0.15).toFixed(2)}s"></div>`).join('')}
+        </div>` : ''}` });
       const lines = [
         `訊息 ${s.total.toLocaleString()} 則 · ${s.chars.toLocaleString()} 字`,
         s.busiestDay ? `最熱鬧：${fmtDay(s.busiestDay)}（${s.busiestCount.toLocaleString()} 則）` : '',
@@ -5148,40 +5293,81 @@ ${recentDialog || '（這是新對話的第一句）'}
         s.shareTotal ? `分享 ${s.shareTotal.toLocaleString()} 則，最多是 ${SHARE_TYPE_LABELS[s.shareTypes[0].type] || s.shareTypes[0].type}` : '',
         s.peakHour >= 0 ? `活躍時段：${String(s.peakHour).padStart(2, '0')}:00 · ${wrappedHourTitle(s.peakHour)}` : '',
         s.longestStreak ? `最長連續聊天 ${s.longestStreak} 天` : '',
-        s.reactionKing ? `反應王：${s.reactionKing}（${s.reactionKingCount.toLocaleString()} 次）` : '',
-        s.myEmoji ? `你的代表 emoji：${s.myEmoji}` : ''
+        s.topEmoji ? `${s.emojiScope === 'all' ? '大家最常按的表情' : '你最常按的表情'}：${s.topEmoji}（${s.topEmojiUnits.toLocaleString()} 次）` : ''
       ].filter(Boolean);
-      cards.push({ summary: true, lines, html: `
+      cards.push({ summary: true, kind: 'summary', watermark: '🏆', confetti: true, lines, html: `
         <div class="wrapped-kicker">${s.year} 年度總結</div>
         <div class="wrapped-mid">${escapeHtml(scopeName)}</div>
-        <div class="wrapped-summary">${lines.map(l => escapeHtml(l)).join('<br>')}</div>
-        <div class="wrapped-sub">按下方「下載 PNG」存成圖片分享。</div>` });
+        <div class="wrapped-summary">${lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')}</div>
+        <div class="wrapped-sub">可以下載成圖片或影片分享。</div>` });
       return cards;
     }
 
+    let wrappedConfettiRaf = 0;
+    function launchWrappedConfetti() {
+      const cv = document.getElementById('wrappedConfetti');
+      const cardEl = document.getElementById('wrappedCard');
+      if (!cv || !cardEl) return;
+      cancelAnimationFrame(wrappedConfettiRaf);
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const ctx = cv.getContext('2d');
+      const W = cardEl.clientWidth, H = cardEl.clientHeight;
+      cv.width = W; cv.height = H;
+      if (reduce) { ctx.clearRect(0, 0, W, H); return; }
+      const colors = ['#0061a4', '#6b5778', '#535f70', '#ba1a1a', '#9ecaff', '#f2daff'];
+      const parts = Array.from({ length: 90 }, (_, i) => ({
+        x: Math.random() * W, y: -30 - Math.random() * H * .35,
+        w: 6 + Math.random() * 7, h: 9 + Math.random() * 10,
+        vy: 260 + Math.random() * 320, vx: -70 + Math.random() * 140,
+        rot: Math.random() * Math.PI, vr: -7 + Math.random() * 14,
+        color: colors[i % colors.length], circle: Math.random() < .3 }));
+      const t0 = performance.now();
+      const frame = now => {
+        const dt = Math.min(.05, (now - (frame.last || now)) / 1000); frame.last = now;
+        ctx.clearRect(0, 0, W, H);
+        for (const q of parts) {
+          q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 190 * dt; q.rot += q.vr * dt;
+          ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+          ctx.globalAlpha = Math.max(0, 1 - (now - t0) / 1250);
+          ctx.fillStyle = q.color;
+          if (q.circle) { ctx.beginPath(); ctx.arc(0, 0, q.w / 2, 0, 7); ctx.fill(); }
+          else ctx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h);
+          ctx.restore();
+        }
+        if (now - t0 < 1250 && wrappedState) wrappedConfettiRaf = requestAnimationFrame(frame);
+        else ctx.clearRect(0, 0, W, H);
+      };
+      wrappedConfettiRaf = requestAnimationFrame(frame);
+    }
     function renderWrappedCard() {
       const st = wrappedState;
       if (!st) return;
       const card = document.getElementById('wrappedCard');
-      const [bg, fg] = WRAPPED_THEMES[st.idx % WRAPPED_THEMES.length];
+      const [bg, fg, accent] = WRAPPED_THEMES[st.idx % WRAPPED_THEMES.length];
       card.style.background = bg; card.style.color = fg;
+      card.style.setProperty('--wrapped-accent', accent);
+      document.getElementById('wrappedWatermark').textContent = st.cards[st.idx].watermark || '✨';
       document.getElementById('wrappedProgress').innerHTML =
         st.cards.map((_, i) => `<span class="${i <= st.idx ? 'done' : ''}"></span>`).join('');
       const body = document.getElementById('wrappedBody');
-      body.innerHTML = `<div class="wrapped-anim">${st.cards[st.idx].html}</div>`;
+      body.innerHTML = `<div class="wrapped-anim ${st.dir > 0 ? 'from-next' : st.dir < 0 ? 'from-prev' : ''}">${st.cards[st.idx].html}</div>`;
+      if (st.cards[st.idx].confetti) launchWrappedConfetti();
       body.scrollTop = 0;
       document.getElementById('wrappedPrev').disabled = st.idx === 0;
       document.getElementById('wrappedNext').disabled = st.idx === st.cards.length - 1;
       document.getElementById('wrappedDownload').classList.toggle('hidden', !st.cards[st.idx].summary);
+      document.getElementById('wrappedDownloadVideo').classList.toggle('hidden', !st.cards[st.idx].summary);
       // 數字進場動畫
       const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       body.querySelectorAll('.wrapped-num').forEach(el => {
         const target = Number(el.dataset.count) || 0;
         if (reduce || target < 10) { el.textContent = target.toLocaleString(); return; }
-        const t0 = performance.now(), dur = 700;
+        const t0 = performance.now(), dur = 850;
+        const big = el.closest('.wrapped-big');
         const tick = t => {
           const p = Math.min(1, (t - t0) / dur);
           el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString();
+          if (big) big.style.transform = p < 1 ? `scale(${(1 + Math.sin(p * Math.PI) * .035).toFixed(4)})` : '';
           if (p < 1 && wrappedState === st) requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
@@ -5191,7 +5377,7 @@ ${recentDialog || '（這是新對話的第一句）'}
       const st = wrappedState;
       if (!st) return;
       const next = Math.min(st.cards.length - 1, Math.max(0, st.idx + delta));
-      if (next !== st.idx) { st.idx = next; renderWrappedCard(); }
+      if (next !== st.idx) { st.dir = delta > 0 ? 1 : -1; st.idx = next; renderWrappedCard(); }
     }
     async function openWrapped(scopeKey) {
       if (!allMessages.length) { showSnackbar('先載入對話資料再看年度回顧', true); return; }
@@ -5201,7 +5387,7 @@ ${recentDialog || '（這是新對話的第一句）'}
       const year = years.includes(thisYear) ? thisYear : years[0];
       const sel = document.getElementById('wrappedYearSelect');
       sel.innerHTML = years.map(y => `<option value="${y}"${y === year ? ' selected' : ''}>${y} 年</option>`).join('');
-      wrappedState = { scopeKey: scopeKey || null, year, stats: null, cards: [{ html: '<div class="wrapped-mid">計算中…</div>' }], idx: 0 };
+      wrappedState = { scopeKey: scopeKey || null, year, dir: 0, stats: null, cards: [{ html: '<div class="wrapped-mid">計算中…</div>' }], idx: 0 };
       wrappedLastFocus = document.activeElement;
       document.getElementById('wrappedOverlay').classList.remove('hidden');
       renderWrappedCard();
@@ -5214,13 +5400,16 @@ ${recentDialog || '（這是新對話的第一句）'}
       if (!st) return;
       const scopeName = st.scopeKey ? chatTitleOf(st.scopeKey) : '全部對話';
       st.stats = computeWrappedStats(allMessages, {
-        year: st.year, scopeKey: st.scopeKey, myIdentity, titleOf: chatTitleOf });
+        year: st.year, scopeKey: st.scopeKey, myIdentity, titleOf: chatTitleOf,
+        isGroup: !!st.scopeKey && directChatCache[st.scopeKey] === false });
       st.scopeName = scopeName;
       st.cards = buildWrappedCards(st.stats, scopeName);
       st.idx = 0;
       renderWrappedCard();
     }
     function closeWrapped() {
+      cancelAnimationFrame(wrappedConfettiRaf);
+      cancelWrappedRecording();
       document.getElementById('wrappedOverlay').classList.add('hidden');
       wrappedState = null;
       if (wrappedLastFocus && wrappedLastFocus.focus) wrappedLastFocus.focus();
@@ -5232,25 +5421,74 @@ ${recentDialog || '（這是新對話的第一句）'}
       const cv = document.createElement('canvas');
       cv.width = 1080; cv.height = 1920;
       const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#d1e4ff'; ctx.fillRect(0, 0, 1080, 1920);
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+      grad.addColorStop(0, '#d1e4ff'); grad.addColorStop(.55, '#e3ecff'); grad.addColorStop(1, '#f2daff');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 1920);
+      ctx.strokeStyle = '#0061a4';
+      for (let r = 90; r <= 560; r += 64) {
+        ctx.globalAlpha = .13; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(1040, 60, r, 0, 7); ctx.stroke();
+      }
+      for (let r = 80; r <= 420; r += 60) {
+        ctx.globalAlpha = .09;
+        ctx.beginPath(); ctx.arc(-40, 1900, r, 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = .16; ctx.lineWidth = 7;
+      ctx.save(); ctx.translate(950, 1560); ctx.rotate(-.24);
+      ctx.beginPath(); ctx.roundRect(-95, -95, 190, 190, 52); ctx.stroke(); ctx.restore();
+      ctx.globalAlpha = .10;
+      ctx.font = '300px sans-serif';
+      ctx.fillText('🏆', 740, 1420);
+      ctx.globalAlpha = .05; ctx.fillStyle = '#001d36';
+      for (let i = 0; i < 2600; i++) {
+        const x = ((Math.sin(i * 127.1) * 43758.5453) % 1 + 1) % 1 * 1080;
+        const y = ((Math.sin(i * 311.7) * 12543.123) % 1 + 1) % 1 * 1920;
+        ctx.fillRect(x, y, 2.4, 2.4);
+      }
+      ctx.globalAlpha = 1;
       ctx.fillStyle = '#001d36';
       ctx.textBaseline = 'top';
       ctx.font = '800 44px "Noto Sans TC", sans-serif';
       ctx.fillText('年度聊天回顧', 90, 130);
       ctx.font = '900 190px "Noto Sans TC", sans-serif';
       ctx.fillText(String(s.year), 84, 200);
-      ctx.font = '900 64px "Noto Sans TC", sans-serif';
-      let name = st.scopeName || '';
-      while (name && ctx.measureText(name).width > 900) name = name.slice(0, -1);
-      ctx.fillText(name, 90, 450);
-      ctx.font = '700 46px "Noto Sans TC", sans-serif';
+      // 長文字自動換行（逐字量寬，Array.from 避免切開 emoji 代理對），不截斷
+      const wrapText = (text, maxW) => {
+        const rows = [];
+        let row = '';
+        for (const ch of Array.from(text || '')) {
+          if (row && ctx.measureText(row + ch).width > maxW) { rows.push(row); row = ch.trimStart(); }
+          else row += ch;
+        }
+        if (row) rows.push(row);
+        return rows.length ? rows : [''];
+      };
+      // 對話名：太長先縮字，縮到下限還放不下就換行
+      let nameSize = 64;
+      ctx.font = `900 ${nameSize}px "Noto Sans TC", sans-serif`;
+      while (nameSize > 40 && ctx.measureText(st.scopeName || '').width > 900) {
+        nameSize -= 4;
+        ctx.font = `900 ${nameSize}px "Noto Sans TC", sans-serif`;
+      }
+      const nameRows = wrapText(st.scopeName || '', 900).slice(0, 2);
+      nameRows.forEach((r, i) => ctx.fillText(r, 90, 450 + i * (nameSize + 14)));
       const lines = (st.cards.find(c => c.summary)?.lines || []);
-      let y = 620;
-      for (const line of lines) {
-        let t = line;
-        while (t && ctx.measureText(t).width > 900) t = t.slice(0, -1);
-        ctx.fillText(t, 90, y);
-        y += 92;
+      const startY = 450 + nameRows.length * (nameSize + 14) + 56;
+      // 先試 46px 排版，總高超出可用區就逐步縮字重排
+      let fontSize = 46, wrapped = [], lineH = 62, gap = 30;
+      for (; fontSize >= 30; fontSize -= 2) {
+        ctx.font = `700 ${fontSize}px "Noto Sans TC", sans-serif`;
+        lineH = Math.round(fontSize * 1.35);
+        gap = Math.round(fontSize * 0.65);
+        wrapped = lines.map(l => wrapText(l, 900));
+        const totalH = wrapped.reduce((a, rows) => a + rows.length * lineH + gap, 0);
+        if (startY + totalH <= 1720) break;
+      }
+      ctx.font = `700 ${fontSize}px "Noto Sans TC", sans-serif`;
+      let y = startY;
+      for (const rows of wrapped) {
+        for (const r of rows) { ctx.fillText(r, 90, y); y += lineH; }
+        y += gap;
       }
       ctx.font = '600 36px "Noto Sans TC", sans-serif';
       ctx.globalAlpha = .65;
@@ -5265,6 +5503,251 @@ ${recentDialog || '（這是新對話的第一句）'}
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       }, 'image/png');
     }
+
+    // 年度回顧匯出影片：canvas 逐張重繪故事卡 + captureStream + MediaRecorder
+    const WRAPPED_THEME_HEX = [
+      ['#d1e4ff', '#001d36', '#0061a4', '#f2daff'], ['#f2daff', '#2b0a3d', '#6b5778', '#d1e4ff'],
+      ['#d7e3f7', '#101c2b', '#535f70', '#f2daff'], ['#2e3136', '#f0f0f4', '#9ecaff', '#454a52'],
+      ['#e6e8ef', '#191c20', '#0061a4', '#d7e3f7'], ['#ffdad6', '#410002', '#ba1a1a', '#f2daff']
+    ];
+    function wrappedCardTextLines(card) {
+      if (card.summary && card.lines) return card.lines;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = card.html.replace(/<br\s*\/?>/gi, '\n');
+      const lines = [];
+      tmp.querySelectorAll('.wrapped-kicker, .wrapped-big, .wrapped-mid, .wrapped-sub, .wrapped-row, .wrapped-share-row .lbl')
+        .forEach(el => { const t = el.textContent.replace(/\s+/g, ' ').trim(); if (t) lines.push(t); });
+      return lines.length ? lines : [tmp.textContent.replace(/\s+/g, ' ').trim()];
+    }
+    let wrappedRecording = null; // { recorder, cancelled }
+    function cancelWrappedRecording() {
+      if (wrappedRecording) {
+        wrappedRecording.cancelled = true;
+        try { if (wrappedRecording.recorder.state !== 'inactive') wrappedRecording.recorder.stop(); } catch (e) {}
+      }
+    }
+    async function downloadWrappedVideo() {
+      const st = wrappedState;
+      if (!st || !st.stats) return;
+      if (wrappedRecording) { cancelWrappedRecording(); return; } // 錄製中再按 = 取消
+      const btn = document.getElementById('wrappedDownloadVideo');
+      const cv = document.createElement('canvas');
+      cv.width = 720; cv.height = 1280;
+      if (!cv.captureStream || typeof MediaRecorder === 'undefined') {
+        showSnackbar('這個瀏覽器不支援錄製影片，可以改下載 PNG', true); return;
+      }
+      const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+        .find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } });
+      if (!mime) { showSnackbar('這個瀏覽器不支援錄製影片，可以改下載 PNG', true); return; }
+      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+      const ctx = cv.getContext('2d');
+      const cards = st.cards.map((c, i) => ({ lines: wrappedCardTextLines(c), summary: !!c.summary, kind: c.kind || '', bars: c.bars || null, confetti: !!c.confetti, watermark: c.watermark || '✨', theme: WRAPPED_THEME_HEX[i % WRAPPED_THEME_HEX.length] }));
+      const perCard = 2500, totalMs = cards.length * perCard;
+      const wrap = (text, maxW) => {
+        const rows = []; let row = '';
+        for (const ch of Array.from(text || '')) {
+          if (row && ctx.measureText(row + ch).width > maxW) { rows.push(row); row = ch.trimStart(); }
+          else row += ch;
+        }
+        if (row) rows.push(row);
+        return rows.length ? rows : [''];
+      };
+      const draw = (idx, p, elapsed) => {
+        const card = cards[idx];
+        const [bg, fg, accent, gradEnd] = card.theme;
+        const tSec = elapsed / 1000;
+        const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+        // 轉場 morph：前 400ms 從上一張主題色淡入本張
+        if (idx > 0 && elapsed < 400) {
+          ctx.globalAlpha = 1; ctx.fillStyle = cards[idx - 1].theme[0];
+          ctx.fillRect(0, 0, 720, 1280);
+          ctx.globalAlpha = easeOut(elapsed / 400);
+        } else ctx.globalAlpha = 1;
+        // 流動漸層背景（端點隨時間漂移）
+        const gx = Math.sin(tSec * .45) * 180, gy = Math.cos(tSec * .38) * 160;
+        const grad = ctx.createLinearGradient(gx, gy, 720 - gx, 1280 - gy);
+        grad.addColorStop(0, bg); grad.addColorStop(1, gradEnd);
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 720, 1280);
+        ctx.globalAlpha = 1;
+        // 漸層光暈 blob 緩慢漂移
+        for (const [bx, by, br, ph] of [[130, 250, 300, 0], [620, 1020, 340, 2.1], [560, 180, 210, 4.2]]) {
+          const x = bx + Math.sin(tSec * .5 + ph) * 46, y = by + Math.cos(tSec * .42 + ph) * 40;
+          const rg = ctx.createRadialGradient(x, y, 0, x, y, br);
+          rg.addColorStop(0, accent); rg.addColorStop(1, 'transparent');
+          ctx.globalAlpha = .20; ctx.fillStyle = rg;
+          ctx.fillRect(x - br, y - br, br * 2, br * 2);
+        }
+        ctx.globalAlpha = 1;
+        // 等高線漣漪圓環（右上＋左下，緩慢擴縮）
+        ctx.strokeStyle = fg; ctx.lineWidth = 3;
+        const ripple = Math.sin(tSec * .8) * 10;
+        for (let r = 56; r <= 380; r += 44) {
+          ctx.globalAlpha = .14;
+          ctx.beginPath(); ctx.arc(700, 40, r + ripple, 0, 7); ctx.stroke();
+        }
+        for (let r = 48; r <= 290; r += 42) {
+          ctx.globalAlpha = .10;
+          ctx.beginPath(); ctx.arc(-30, 1260, r - ripple, 0, 7); ctx.stroke();
+        }
+        // 傾斜裝飾形狀漂移
+        ctx.globalAlpha = .20; ctx.lineWidth = 5;
+        ctx.save();
+        ctx.translate(52 + Math.sin(tSec * .6) * 8, 300 + Math.cos(tSec * .5) * 14);
+        ctx.rotate(-.22 + Math.sin(tSec * .4) * .08);
+        ctx.beginPath(); ctx.roundRect(-58, -58, 116, 116, 32); ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(648, 760 + Math.sin(tSec * .55 + 2) * 16);
+        ctx.beginPath(); ctx.arc(0, 0, 44, 0, 7); ctx.stroke();
+        ctx.restore();
+        // 大 emoji 浮水印漂移
+        ctx.globalAlpha = .10;
+        ctx.font = '230px sans-serif'; ctx.textBaseline = 'top';
+        ctx.save();
+        ctx.translate(448 + Math.sin(tSec * .45) * 14, 920 + Math.cos(tSec * .4) * 12);
+        ctx.rotate(-.2);
+        ctx.fillText(card.watermark, 0, 0);
+        ctx.restore();
+        // 顆粒質感（確定性偽隨機，每 120ms 換一幀）
+        ctx.globalAlpha = .05; ctx.fillStyle = fg;
+        const grainSeed = Math.floor(elapsed / 120) * 7919;
+        for (let i = 0; i < 900; i++) {
+          const x = ((Math.sin((i + grainSeed) * 127.1) * 43758.5453) % 1 + 1) % 1 * 720;
+          const y = ((Math.sin((i + grainSeed) * 311.7) * 12543.123) % 1 + 1) % 1 * 1280;
+          ctx.fillRect(x, y, 2, 2);
+        }
+        ctx.globalAlpha = 1;
+        // 進度條（限動式，含當前卡進度）
+        const segW = (720 - 56 - (cards.length - 1) * 6) / cards.length;
+        cards.forEach((_, i) => {
+          ctx.globalAlpha = .25; ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.roundRect(28 + i * (segW + 6), 34, segW, 6, 3); ctx.fill();
+          const fill = i < idx ? 1 : i === idx ? p : 0;
+          if (fill > 0) { ctx.globalAlpha = .95; ctx.beginPath(); ctx.roundRect(28 + i * (segW + 6), 34, segW * fill, 6, 3); ctx.fill(); }
+        });
+        ctx.globalAlpha = 1; ctx.fillStyle = fg; ctx.textBaseline = 'top';
+        // 文字區塊：有 bars 的卡只保留標頭行，排行改畫生長條
+        const keepLines = card.bars ? (card.kind === 'top' ? 2 : 3) : card.lines.length;
+        const lines = card.lines.slice(0, keepLines);
+        const blocks = [];
+        lines.forEach((line, li) => {
+          const size = card.summary ? (li === 0 ? 30 : 40)
+            : li === 0 ? 30 : li === 1 ? 104 : 40;
+          const weight = li <= 1 && !card.summary ? 900 : li === 0 ? 800 : 700;
+          ctx.font = `${weight} ${size}px "Noto Sans TC", sans-serif`;
+          let rows = wrap(line, 600);
+          let sz = size;
+          while (rows.length > 3 && sz > 34) { sz -= 8; ctx.font = `${weight} ${sz}px "Noto Sans TC", sans-serif`; rows = wrap(line, 600); }
+          blocks.push({ rows, size: sz, weight, gap: li === 0 ? 26 : 34, big: li === 1 && !card.summary });
+        });
+        const barH = card.bars ? card.bars.length * 78 + 10 : 0;
+        let totalH = blocks.reduce((a, b) => a + b.rows.length * b.size * 1.3 + b.gap, 0) + barH;
+        let y = Math.max(150, (1280 - totalH) / 2);
+        // kinetic type：逐行 stagger 淡入上移，大標 overshoot 縮放；整卡 slide 進場
+        const slideX = (1 - easeOut(elapsed / 480)) * 54;
+        blocks.forEach((b, bi) => {
+          const bp = easeOut((elapsed - bi * 130) / 560);
+          ctx.globalAlpha = bp;
+          ctx.font = `${b.weight} ${b.size}px "Noto Sans TC", sans-serif`;
+          for (const r of b.rows) {
+            const dy = (1 - bp) * 34;
+            if (b.big) {
+              const sc = .84 + .16 * bp + Math.sin(Math.min(1, bp) * Math.PI) * .035;
+              ctx.save(); ctx.translate(60 + slideX, y + dy); ctx.scale(sc, sc);
+              ctx.fillText(r, 0, 0); ctx.restore();
+            } else ctx.fillText(r, 60 + slideX, y + dy);
+            y += b.size * 1.3;
+          }
+          y += b.gap;
+        });
+        ctx.globalAlpha = 1;
+        // Top5／分享／表情排行競速條：依序生長，第一名強調
+        if (card.bars) {
+          card.bars.forEach((bar, i) => {
+            const bp = easeOut((elapsed - 340 - i * 150) / 800);
+            const rowY = y + i * 78;
+            ctx.globalAlpha = Math.min(1, bp * 2);
+            ctx.fillStyle = fg;
+            ctx.font = `${i === 0 ? 900 : 700} ${i === 0 ? 34 : 30}px "Noto Sans TC", sans-serif`;
+            const label = `${i === 0 ? '👑 ' : (i + 1) + '  '}${bar.label}`;
+            let shown = label;
+            while (shown.length > 2 && ctx.measureText(shown).width > 400) shown = shown.slice(0, -1);
+            ctx.fillText(shown, 60 + slideX, rowY);
+            ctx.font = '700 28px "Noto Sans TC", sans-serif';
+            ctx.globalAlpha = .85 * Math.min(1, bp * 2);
+            const vw = ctx.measureText(bar.value).width;
+            ctx.fillText(bar.value, 660 - vw, rowY + 2);
+            // 條底＋生長條
+            ctx.globalAlpha = .18;
+            ctx.beginPath(); ctx.roundRect(60, rowY + 46, 600, 14, 7); ctx.fill();
+            ctx.globalAlpha = i === 0 ? .95 : .65;
+            ctx.fillStyle = i === 0 ? accent : fg;
+            const bw = Math.max(10, 600 * Math.min(100, bar.pct) / 100) * bp;
+            if (bw > 2) { ctx.beginPath(); ctx.roundRect(60, rowY + 46, bw, 14, 7); ctx.fill(); }
+          });
+          ctx.globalAlpha = 1;
+        }
+        // confetti 慶祝（最熱鬧的一天／結尾卡，前 1.25 秒）
+        if (card.confetti && elapsed < 1250) {
+          const colors = ['#0061a4', '#6b5778', '#535f70', '#ba1a1a', '#9ecaff', '#f2daff'];
+          for (let i = 0; i < 90; i++) {
+            const rnd = n => ((Math.sin(i * 127.1 + n * 311.7) * 43758.5453) % 1 + 1) % 1;
+            const x0 = rnd(1) * 720, delay = rnd(2) * .35;
+            const lt = Math.max(0, tSec - delay);
+            const x = x0 + (rnd(3) - .5) * 140 * lt;
+            const yy = -40 - rnd(4) * 420 + (300 + rnd(5) * 320) * lt + 95 * lt * lt;
+            if (yy > 1320) continue;
+            ctx.save(); ctx.translate(x, yy); ctx.rotate(rnd(6) * 6 + lt * (4 + rnd(7) * 6));
+            ctx.globalAlpha = Math.max(0, 1 - elapsed / 1250);
+            ctx.fillStyle = colors[i % colors.length];
+            if (rnd(8) < .3) { ctx.beginPath(); ctx.arc(0, 0, 5 + rnd(9) * 4, 0, 7); ctx.fill(); }
+            else ctx.fillRect(-5, -8, 10 + rnd(9) * 6, 14 + rnd(10) * 8);
+            ctx.restore();
+          }
+          ctx.globalAlpha = 1;
+        }
+        ctx.globalAlpha = .6; ctx.fillStyle = fg;
+        ctx.font = '600 26px "Noto Sans TC", sans-serif';
+        ctx.fillText('IG Chat Studio', 60, 1190);
+        ctx.globalAlpha = 1;
+      };
+      let recorder;
+      try {
+        recorder = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6000000 });
+      } catch (e) { showSnackbar('這個瀏覽器不支援錄製影片，可以改下載 PNG', true); return; }
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      const rec = { recorder, cancelled: false };
+      wrappedRecording = rec;
+      const done = new Promise(res => { recorder.onstop = res; });
+      draw(0, 0, 0);
+      recorder.start(250);
+      const t0 = performance.now();
+      await new Promise(resolve => {
+        const frame = now => {
+          const el = now - t0;
+          if (rec.cancelled || el >= totalMs) { draw(cards.length - 1, 1, perCard); resolve(); return; }
+          const idx = Math.min(cards.length - 1, Math.floor(el / perCard));
+          draw(idx, (el - idx * perCard) / perCard, el - idx * perCard);
+          btn.textContent = `取消錄製 ${Math.round(el / totalMs * 100)}%`;
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      });
+      try { if (recorder.state !== 'inactive') recorder.stop(); } catch (e) {}
+      await done;
+      wrappedRecording = null;
+      btn.textContent = '下載影片';
+      if (rec.cancelled) { showSnackbar('已取消錄製影片'); return; }
+      const blob = new Blob(chunks, { type: mime.split(';')[0] });
+      if (!blob.size) { showSnackbar('影片產生失敗，可以改下載 PNG', true); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `年度聊天回顧-${st.stats.year}.${ext}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      showSnackbar('影片已下載');
+    }
     document.getElementById('btnWrappedAll')?.addEventListener('click', () => openWrapped(null));
     document.getElementById('btnWrappedRoom')?.addEventListener('click', () => {
       if (currentChatKey) openWrapped(currentChatKey);
@@ -5273,6 +5756,7 @@ ${recentDialog || '（這是新對話的第一句）'}
     document.getElementById('wrappedPrev').addEventListener('click', e => { e.stopPropagation(); wrappedGo(-1); });
     document.getElementById('wrappedNext').addEventListener('click', e => { e.stopPropagation(); wrappedGo(1); });
     document.getElementById('wrappedDownload').addEventListener('click', e => { e.stopPropagation(); downloadWrappedPng(); });
+    document.getElementById('wrappedDownloadVideo').addEventListener('click', e => { e.stopPropagation(); downloadWrappedVideo(); });
     document.getElementById('wrappedYearSelect').addEventListener('change', async e => {
       if (!wrappedState) return;
       wrappedState.year = Number(e.target.value);
@@ -5302,6 +5786,136 @@ ${recentDialog || '（這是新對話的第一句）'}
       if (e.key === 'Escape') closeWrapped();
       else if (e.key === 'ArrowRight') wrappedGo(1);
       else if (e.key === 'ArrowLeft') wrappedGo(-1);
+    });
+
+
+    // ==========================================
+    // 圖片燈箱：頁內預覽，左右切換同對話目前已載入圖片
+    // ==========================================
+    let lightboxState = null; // { items:[{url,uri}], idx, scale, tx, ty }
+    let lightboxLastFocus = null;
+    function lightboxApplyTransform() {
+      const img = document.getElementById('lightboxImg');
+      const st = lightboxState;
+      img.style.transform = st && st.scale > 1 ? `translate(${st.tx}px, ${st.ty}px) scale(${st.scale})` : '';
+      img.classList.toggle('zoomed', !!st && st.scale > 1);
+    }
+    function lightboxShow() {
+      const st = lightboxState;
+      if (!st) return;
+      const img = document.getElementById('lightboxImg');
+      img.src = st.items[st.idx].url;
+      st.scale = 1; st.tx = 0; st.ty = 0;
+      lightboxApplyTransform();
+      document.getElementById('lightboxCounter').textContent = `${st.idx + 1} / ${st.items.length}`;
+      document.getElementById('lightboxPrev').disabled = st.idx === 0;
+      document.getElementById('lightboxNext').disabled = st.idx === st.items.length - 1;
+    }
+    function openLightbox(clickedEl) {
+      const flow = document.getElementById('chatMessageFlow');
+      const els = flow ? [...flow.querySelectorAll('img[data-lightbox]')] : [clickedEl];
+      const items = els.filter(el => el.src).map(el => ({ url: el.src, uri: el.dataset.uri || '' }));
+      let idx = els.filter(el => el.src).indexOf(clickedEl);
+      if (idx < 0) idx = 0;
+      if (!items.length) return;
+      lightboxState = { items, idx, scale: 1, tx: 0, ty: 0 };
+      lightboxLastFocus = document.activeElement;
+      document.getElementById('lightbox').classList.remove('hidden');
+      lightboxShow();
+      document.getElementById('lightboxClose').focus();
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.add('hidden');
+      document.getElementById('lightboxImg').removeAttribute('src');
+      lightboxState = null;
+      if (lightboxLastFocus && lightboxLastFocus.focus) lightboxLastFocus.focus();
+    }
+    function lightboxGo(delta) {
+      const st = lightboxState;
+      if (!st) return;
+      const next = Math.min(st.items.length - 1, Math.max(0, st.idx + delta));
+      if (next !== st.idx) { st.idx = next; lightboxShow(); }
+    }
+    document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+    document.getElementById('lightboxPrev').addEventListener('click', e => { e.stopPropagation(); lightboxGo(-1); });
+    document.getElementById('lightboxNext').addEventListener('click', e => { e.stopPropagation(); lightboxGo(1); });
+    document.getElementById('lightbox').addEventListener('click', e => {
+      if (e.target.id === 'lightbox') closeLightbox(); // 點背景關閉
+    });
+    document.getElementById('lightboxDownload').addEventListener('click', async e => {
+      e.stopPropagation();
+      const st = lightboxState;
+      if (!st) return;
+      const { url, uri } = st.items[st.idx];
+      const name = (uri.split('/').pop() || 'image').replace(/[^\w.\-]+/g, '_');
+      try {
+        const blob = await (await fetch(url)).blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = /\.\w{2,5}$/.test(name) ? name : name + '.' + (blob.type.split('/')[1] || 'jpg');
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      } catch (err) { showSnackbar('原圖下載失敗', true); }
+    });
+    // 縮放：雙擊切換 1x/2.5x、pinch 縮放、放大後拖曳平移、左右滑切換（未放大時）
+    (() => {
+      const img = document.getElementById('lightboxImg');
+      let pointers = new Map(), pinchDist = 0, pinchScale = 1, dragStart = null, swipeX = null, lastTap = 0;
+      img.addEventListener('dblclick', e => {
+        e.preventDefault();
+        const st = lightboxState; if (!st) return;
+        st.scale = st.scale > 1 ? 1 : 2.5; st.tx = 0; st.ty = 0;
+        lightboxApplyTransform();
+      });
+      img.addEventListener('pointerdown', e => {
+        img.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const st = lightboxState; if (!st) return;
+        if (pointers.size === 2) {
+          const [a, b] = [...pointers.values()];
+          pinchDist = Math.hypot(a.x - b.x, a.y - b.y); pinchScale = st.scale;
+        } else if (st.scale > 1) dragStart = { x: e.clientX - st.tx, y: e.clientY - st.ty };
+        else swipeX = e.clientX;
+        // 觸控雙擊（dblclick 在部分行動瀏覽器不觸發）
+        if (e.pointerType === 'touch' && pointers.size === 1) {
+          const now = Date.now();
+          if (now - lastTap < 320) {
+            st.scale = st.scale > 1 ? 1 : 2.5; st.tx = 0; st.ty = 0;
+            lightboxApplyTransform(); lastTap = 0; swipeX = null;
+          } else lastTap = now;
+        }
+      });
+      img.addEventListener('pointermove', e => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const st = lightboxState; if (!st) return;
+        if (pointers.size === 2 && pinchDist > 0) {
+          const [a, b] = [...pointers.values()];
+          st.scale = Math.min(5, Math.max(1, pinchScale * Math.hypot(a.x - b.x, a.y - b.y) / pinchDist));
+          if (st.scale === 1) { st.tx = 0; st.ty = 0; }
+          lightboxApplyTransform();
+        } else if (dragStart && st.scale > 1) {
+          st.tx = e.clientX - dragStart.x; st.ty = e.clientY - dragStart.y;
+          lightboxApplyTransform();
+        }
+      });
+      const endPointer = e => {
+        const st = lightboxState;
+        if (swipeX !== null && st && st.scale === 1 && pointers.size === 1) {
+          const dx = e.clientX - swipeX;
+          if (Math.abs(dx) > 56) lightboxGo(dx < 0 ? 1 : -1);
+        }
+        pointers.delete(e.pointerId);
+        if (!pointers.size) { dragStart = null; swipeX = null; pinchDist = 0; }
+      };
+      img.addEventListener('pointerup', endPointer);
+      img.addEventListener('pointercancel', endPointer);
+    })();
+    document.addEventListener('keydown', e => {
+      if (!lightboxState) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowRight') lightboxGo(1);
+      else if (e.key === 'ArrowLeft') lightboxGo(-1);
     });
 
     function escapeHtml(t) {
