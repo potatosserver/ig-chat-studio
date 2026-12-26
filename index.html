@@ -48,6 +48,10 @@
       --m3-outline-variant: #c3c6cf;
       --m3-inverse-surface: #2e3136;
       --m3-inverse-on-surface: #eff0f7;
+      --m3-inverse-primary: #9ecaff;
+      --m3-elev-1: 0 1px 2px rgba(25,28,32,.08), 0 2px 8px rgba(25,28,32,.06);
+      --m3-elev-2: 0 2px 6px rgba(25,28,32,.10), 0 8px 24px rgba(25,28,32,.10);
+      --m3-elev-3: 0 4px 12px rgba(25,28,32,.12), 0 16px 40px rgba(25,28,32,.16);
       --m3-shape-xl: 28px;
       --m3-shape-l: 24px;
       --m3-shape-m: 16px;
@@ -296,6 +300,172 @@
       .m3-segmented button span:not(.material-symbols-outlined) { display: none; }
       #btnHistoryClearAi, #btnAiClearMem, #btnExportJson { display: none !important; }
     }
+
+    /* ============================================================
+       M3E completion pass (v9): residual old-style cleanup.
+       Elevation, state layers, type scale, tonal hierarchy for
+       every screen; no layout/logic changes.
+       ============================================================ */
+    ::selection { background: var(--m3-primary-container); color: var(--m3-on-primary-container); }
+    code { background: var(--m3-surface-container-high); border-radius: 6px; padding: 1px 6px; font-size: .92em; }
+
+    /* Elevation: remap Tailwind shadows onto M3 levels */
+    [class~="shadow-2xs"], [class~="shadow-xs"] { box-shadow: none !important; }
+    [class~="shadow-sm"] { box-shadow: var(--m3-elev-1) !important; }
+    [class~="shadow-lg"] { box-shadow: var(--m3-elev-2) !important; }
+    [class~="shadow-xl"] { box-shadow: var(--m3-elev-2) !important; }
+    [class~="shadow-2xl"] { box-shadow: var(--m3-elev-3) !important; }
+
+    /* Residual colors not covered by the first remap */
+    [class~="bg-slate-200/70"], [class~="bg-slate-200/80"] { background-color: var(--m3-surface-container-highest) !important; }
+    [class~="bg-black/5"] { background-color: var(--m3-surface-container-high) !important; }
+    [class~="bg-slate-900/85"] { background-color: var(--m3-inverse-surface) !important; }
+    [class~="text-indigo-600"] { color: var(--m3-tertiary) !important; }
+    [class~="hover:text-slate-800"]:hover { color: var(--m3-on-surface) !important; }
+    [class~="hover:text-amber-500"]:hover { color: var(--m3-primary) !important; }
+    [class~="hover:bg-slate-700"]:hover { background-color: var(--m3-surface-container-high) !important; }
+    [class~="border-sky-100"], [class~="border-slate-100"] { border-color: transparent !important; }
+    [class~="focus:ring-[#3797f0]"]:focus { --tw-ring-color: var(--m3-primary) !important; }
+    [class~="focus:ring-slate-300"]:focus { --tw-ring-color: var(--m3-outline-variant) !important; }
+    [class~="rounded-md"] { border-radius: 8px !important; }
+    [class~="rounded"] { border-radius: 8px !important; }
+    [class~="rounded-[18px]"], [class~="rounded-[20px]"] { border-radius: var(--m3-shape-l) !important; }
+
+    /* Type scale: drop uppercase micro-labels, tabular numbers */
+    [class~="uppercase"] { text-transform: none !important; letter-spacing: .01em !important; }
+    [class~="font-mono"] { font-family: inherit !important; font-variant-numeric: tabular-nums; }
+    #tabContentHome h1 { font-style: normal; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; }
+    #tabContentHome h3, #roomStatsModal h4 { font-size: 13px !important; font-weight: 700; }
+    #roomStatsModalTitle { font-size: 18px; }
+    #chatTitleHeader { font-size: 16px; font-weight: 700; }
+    #chatSubHeader { font-size: 12px; }
+
+    /* Navigation: M3E indicator pill behind the icon only, labels always */
+    #navBar button { background: transparent !important; min-height: 56px; }
+    #navBar button:hover { background: transparent !important; }
+    #navBar button .material-symbols-outlined {
+      display: flex; align-items: center; justify-content: center;
+      width: 56px; height: 32px; border-radius: 999px; transition: background .18s;
+    }
+    #navBar button:hover .material-symbols-outlined { background: var(--m3-surface-container-high); }
+    #navBar .nav-item.active { background: transparent !important; color: var(--m3-on-surface) !important; }
+    #navBar .nav-item.active .material-symbols-outlined { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
+    #navBar button span:last-child { font-size: 11px; font-weight: 600; margin-top: 2px; }
+    @media (max-width: 767px) {
+      #navBar button span:last-child { display: block !important; }
+      #navBar button { min-width: 52px; padding: 4px 2px; }
+    }
+
+    /* Upload: filled + tonal hierarchy, tonal icon container, thick progress */
+    #dropZone .w-16 { background: var(--m3-primary-container) !important; border: none !important;
+      border-radius: var(--m3-shape-l) !important; color: var(--m3-on-primary-container) !important; }
+    #dropZone .grid button:last-child { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+    #dropZone .grid button:last-child:hover { background: var(--m3-surface-container-highest) !important; }
+    #dropZone .grid button { font-size: 13px; box-shadow: none !important; }
+    #loaderProgressWrap { height: 8px !important; background: var(--m3-surface-container-highest) !important; border-radius: 999px; }
+    #loaderBar { background: var(--m3-primary) !important; border-radius: 999px; }
+    #loaderPct { color: var(--m3-primary) !important; }
+
+    /* Home: expressive tonal stat cards */
+    #tabContentHome .grid-cols-2.lg\:grid-cols-4 > div { border: none !important; border-radius: var(--m3-shape-xl) !important; padding: 20px; }
+    #tabContentHome .grid-cols-2.lg\:grid-cols-4 > div:nth-child(1) { background: var(--m3-primary-container) !important; }
+    #tabContentHome .grid-cols-2.lg\:grid-cols-4 > div:nth-child(2) { background: var(--m3-secondary-container) !important; }
+    #tabContentHome .grid-cols-2.lg\:grid-cols-4 > div:nth-child(3) { background: var(--m3-tertiary-container) !important; }
+    #tabContentHome .grid-cols-2.lg\:grid-cols-4 > div:nth-child(4) { background: var(--m3-surface-container-high) !important; }
+    #tabContentHome .grid-cols-2.lg\:grid-cols-4 > div > span { font-size: 12px !important; color: var(--m3-on-surface-variant) !important; }
+    #statTotalMessages, #statTotalChats { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    #statTotalMessages { color: var(--m3-on-primary-container) !important; }
+    #statTotalChats { color: var(--m3-on-secondary-container) !important; }
+    #statFirstDate, #statLastDate { font-size: 14px !important; color: var(--m3-on-surface) !important; }
+    #homeMySelfCount { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important;
+      padding: 4px 12px !important; font-size: 12px !important; }
+
+    /* Filter chips: M3 selected check instead of a visible checkbox */
+    #tabContentHome label[class~="cursor-pointer"] { position: relative; font-size: 13px; }
+    #tabContentHome label[class~="cursor-pointer"] input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    #tabContentHome label[class~="cursor-pointer"]:has(input:checked)::before {
+      content: 'check'; font-family: 'Material Symbols Outlined'; font-size: 18px; line-height: 1;
+    }
+    #tabContentHome label[class~="cursor-pointer"]:has(input:focus-visible) { outline: 3px solid var(--m3-primary); outline-offset: 2px; }
+
+    /* Chat list: no divider lines against rounded rows, readable type */
+    #unifiedChatList > div { border-top: none !important; }
+    #unifiedChatList h4 { font-size: 13px !important; }
+    #unifiedChatList .item-last-msg { font-size: 12px !important; }
+    #chatListCol > div:first-child { border-color: transparent !important; padding: 12px; }
+    #chatSearchInput { border-radius: 999px !important; font-size: 13px; padding-left: 18px; }
+
+    /* Chat header / input bar: tonal, no hard borders */
+    #chatRoomCol > div:first-child { border-color: transparent !important; background: var(--m3-surface-container-low) !important; }
+    #chatRoomCol > div:first-child button[class~="w-9"] { border-radius: 999px !important; }
+    #unifiedInputBar { border-color: transparent !important; background: var(--m3-surface-container-low) !important; }
+    #unifiedInput { border-radius: var(--m3-shape-l) !important; font-size: 14px; padding: 12px 16px; }
+    #btnUnifiedSend { background: var(--m3-primary) !important; color: var(--m3-on-primary) !important;
+      border-radius: 999px !important; min-height: 48px; padding: 0 18px; font-size: 13px; }
+    #btnUnifiedSend:disabled { background: var(--m3-surface-container-highest) !important; color: var(--m3-outline) !important; opacity: 1 !important; }
+    #tagSuggestBox { box-shadow: var(--m3-elev-2) !important; }
+    #tagSuggestBox > div { font-size: 13px; }
+
+    /* Messages: share card, reactions, system line, meta labels */
+    .m3-share-card { border-radius: var(--m3-shape-m) !important; padding: 10px 12px !important; font-size: 12px !important; }
+    .m3-share-card-other { background: var(--m3-surface-container-lowest) !important; color: var(--m3-on-surface); }
+    .m3-share-chip { border-radius: 999px !important; padding: 2px 10px !important; font-size: 11px; }
+    .m3-share-chip-other { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+    .m3-reaction-chip { border-radius: 999px !important; padding: 2px 10px !important; font-size: 11px !important; }
+    .m3-reaction-chip-other { background: var(--m3-surface-container-highest) !important; color: var(--m3-on-surface-variant); }
+    .m3-system-line { width: fit-content; margin: 4px auto; padding: 4px 14px !important;
+      background: var(--m3-surface-container); color: var(--m3-on-surface-variant) !important;
+      border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .m3-msg-name { font-size: 11px !important; }
+    .m3-msg-time { font-size: 10px !important; }
+    .bubble-ai-analysis [class~="border-b"] { border-color: transparent !important; }
+    .m3-error-card { background: var(--m3-error-container) !important; color: var(--m3-on-error-container) !important; }
+    .m3-error-card button { background: var(--m3-error) !important; color: #ffffff !important; }
+    #historyTopSpinner { color: var(--m3-on-surface-variant) !important; font-size: 12px; }
+
+    /* Empty states: tonal container + icon */
+    .m3-empty { margin: 24px 16px; padding: 32px 20px !important; text-align: center;
+      background: var(--m3-surface-container-low); border-radius: var(--m3-shape-xl);
+      color: var(--m3-on-surface-variant) !important; font-size: 13px; font-weight: 600; }
+    .m3-empty::before { content: 'chat_bubble'; font-family: 'Material Symbols Outlined';
+      display: block; font-size: 36px; color: var(--m3-outline); margin-bottom: 8px; }
+
+    /* Room stats: tonal hierarchy inside the modal */
+    #roomStatsModal [class~="bg-slate-50"] { background: var(--m3-surface-container-lowest) !important; border-color: transparent !important; }
+    #roomStatsModal .grid-cols-3 > div { background: var(--m3-surface-container-low) !important; border: none !important;
+      border-radius: var(--m3-shape-l) !important; padding: 14px 8px; }
+    #roomShareBreakdown span { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important;
+      border: none !important; border-radius: 999px; padding: 4px 12px !important; font-size: 11px !important; }
+    #roomPersonaContainer > div { background: var(--m3-surface-container-low) !important; }
+    #roomPersonaContainer span { border-color: transparent !important; }
+    #roomPersonaContainer [class~="rounded-lg"] { border-radius: 999px !important; padding: 3px 10px !important; }
+    #roomPersonaContainer [class~="rounded-xl"] { border-radius: 999px !important; }
+    #roomPersonaContainer [class~="bg-slate-50"] { background: var(--m3-surface-container-high) !important; }
+    #heatmapHoverTip { font-size: 12px; }
+
+    /* Tutorial / settings */
+    #tutorialModal [class~="border-b"] { border-color: transparent !important; }
+    #tutorialModal .aspect-video { background: var(--m3-surface-container) !important; border-radius: var(--m3-shape-l) !important; }
+    #tutorialModal a { border-radius: 999px !important; padding: 8px 16px !important; min-height: 40px; }
+    #tutorialModal > div > div:last-child { background: transparent !important; border-color: transparent !important; }
+    #settingsModal [class~="border-b"], #settingsModal [class~="border-t"] { border-color: var(--m3-outline-variant) !important; }
+    #settingsModal label[class~="cursor-pointer"] { background: var(--m3-surface-container-low);
+      border-radius: var(--m3-shape-m); padding: 12px 14px; min-height: 48px; }
+    #settingsModal label { font-size: 13px; }
+
+    /* Snackbar / notice / cache pill: M3 inverse roles */
+    #snackbar { box-shadow: var(--m3-elev-2) !important; font-size: 13px !important; font-weight: 500 !important;
+      padding: 14px 20px !important; border-radius: var(--m3-shape-m) !important; }
+    #mediaNotice { box-shadow: var(--m3-elev-2) !important; font-size: 13px; padding: 10px 14px; }
+    #mediaNotice button:not(#btnDismissMediaNotice) { background: transparent !important; color: var(--m3-inverse-primary) !important;
+      font-weight: 700; padding: 0 12px; }
+    #mediaNotice button:not(#btnDismissMediaNotice):hover { background: rgba(158,202,255,.14) !important; }
+    #btnDismissMediaNotice { color: var(--m3-inverse-on-surface) !important; border-radius: 999px; }
+    #cacheStatus { font-size: 11px !important; padding: 8px 14px !important; box-shadow: var(--m3-elev-1); }
+
+    /* Modals: plain scrim, no blur */
+    #roomStatsModal, #tutorialModal, #settingsModal { backdrop-filter: none !important; }
+    #roomStatsModal > div > div:first-child { border-color: transparent !important; background: transparent !important; }
     /* RWD Support */
     @media (max-width: 767px) {
       .mobile-view-list #chatListCol { display: flex !important; width: 100% !important; }
@@ -535,7 +705,7 @@
 
         <div id="unifiedScrollBox" class="flex-1 min-h-0 w-full overflow-y-auto smooth-scroll p-4 flex flex-col bg-white relative">
           <div id="historyTopSpinner" class="hidden py-2 text-center text-xs text-slate-400 shrink-0">
-            <span class="inline-block animate-spin mr-1">↻</span> 載入更早訊息中...
+            <span aria-hidden="true" class="material-symbols-outlined animate-spin text-[16px] align-middle" style="color:var(--m3-primary)">progress_activity</span> 載入更早訊息中...
           </div>
           <div id="chatMessageFlow" class="space-y-1.5 flex flex-col"></div>
         </div>
@@ -791,7 +961,7 @@
 
   <script>
     // 版本字串：每次改版更新，讓使用者能在設定裡確認是不是最新版
-    const APP_VERSION = 'v2026.12.26-8';
+    const APP_VERSION = 'v2026.12.26-9';
     document.getElementById('appVersion').innerText = APP_VERSION;
     // 強制更新：只清 Cache Storage + 繞過 HTTP 快取重新載入，不動 IndexedDB 對話/圖片資料
     document.getElementById('btnForceUpdate').addEventListener('click', async () => {
@@ -1144,6 +1314,18 @@
     const ZIP_MEDIA_URL_CAP = 80;            // 已解媒體 object URL 上限（LRU 淘汰）
     let myIdentity = '';
     let chartInstances = {};
+    // Chart.js follows the M3E type scale and tonal grid/tooltip roles
+    if (window.Chart) {
+      Chart.defaults.font.family = "'Plus Jakarta Sans', 'Noto Sans TC', sans-serif";
+      Chart.defaults.font.size = 11;
+      Chart.defaults.color = '#43474e';
+      Chart.defaults.plugins.tooltip.backgroundColor = '#2e3136';
+      Chart.defaults.plugins.tooltip.titleColor = '#eff0f7';
+      Chart.defaults.plugins.tooltip.bodyColor = '#eff0f7';
+      Chart.defaults.plugins.tooltip.cornerRadius = 12;
+      Chart.defaults.plugins.tooltip.padding = 12;
+      Chart.defaults.plugins.tooltip.displayColors = false;
+    }
     const FIXED_MODEL = 'gemini-3.5-flash-lite';
 
     let currentChatKey = '';
@@ -1789,15 +1971,16 @@
       return chatTitleOf(chatKey);
     }
 
+    // M3 tonal hues (muted, distinguishable) instead of saturated palette
     const AVATAR_COLORS = [
-      '#0369a1', '#1d4ed8', '#4338ca', '#6d28d9', '#7e22ce', '#a21caf',
-      '#be185d', '#be123c', '#c2410c', '#b45309', '#a16207', '#4d7c0f',
-      '#15803d', '#047857', '#0f766e', '#0e7490', '#475569', '#526173',
-      '#be123c', '#be185d', '#7c3aed', '#2563eb', '#047857', '#b45309'
+      '#0061a4', '#3f5f8a', '#535f70', '#6b5778', '#7a4a6e', '#8a4a56',
+      '#93504a', '#8a5a2b', '#6e6428', '#4c6b3c', '#3c6b57', '#2f6b6b',
+      '#2b5f7a', '#4a5a8a', '#5f4a7a', '#7a4a4a', '#5a6b2f', '#2f6b4a',
+      '#93504a', '#7a4a6e', '#5f4a7a', '#3f5f8a', '#3c6b57', '#8a5a2b'
     ];
 
     function getAvatarColor(name) {
-      if (name === 'Meta AI') return 'linear-gradient(135deg, #0064e0 0%, #0095f6 50%, #833ab4 100%)';
+      if (name === 'Meta AI') return 'linear-gradient(135deg, #0061a4 0%, #2e7fc2 55%, #6b5778 100%)';
       let hash = 0;
       for (let i = 0; i < (name || '').length; i++) {
         hash = name.charCodeAt(i) + ((hash << 5) - hash);
@@ -1807,7 +1990,7 @@
 
     function createAvatarEl(name, size = 30) {
       const el = document.createElement('div');
-      el.className = 'rounded-full shrink-0 flex items-center justify-center text-white font-bold text-xs shadow-xs border-2 border-white';
+      el.className = 'rounded-full shrink-0 flex items-center justify-center text-white font-bold text-xs';
       const bg = getAvatarColor(name);
       if (bg.includes('gradient')) el.style.background = bg;
       else el.style.backgroundColor = bg;
@@ -2734,7 +2917,7 @@
           labels: friendsOnly.map(x => x[0]),
           datasets: [{
             data: friendsOnly.map(x => x[1]),
-            backgroundColor: '#0061a4',
+            backgroundColor: '#0061a4', hoverBackgroundColor: '#004d84',
             borderRadius: 8,
             barPercentage: 0.6,
             categoryPercentage: 0.8
@@ -2748,7 +2931,7 @@
             tooltip: { callbacks: { label: (ctx) => ` 發送了 ${ctx.raw.toLocaleString()} 則` } }
           },
           scales: {
-            y: { beginAtZero: true, grid: { color: '#f3f4f6' }, ticks: { font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: '#e0e2e9' }, ticks: { font: { size: 10 } } },
             x: {
               grid: { display: false },
               ticks: {
@@ -2758,7 +2941,7 @@
                 align: 'center',
                 crossAlign: 'center',
                 font: { size: 11, weight: '600' },
-                color: '#4b5563'
+                color: '#43474e'
               }
             }
           }
@@ -2780,7 +2963,7 @@
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            y: { beginAtZero: true, grid: { color: '#f3f4f6' } },
+            y: { beginAtZero: true, grid: { color: '#e0e2e9' } },
             x: {
               grid: { display: false },
               ticks: { font: { size: 10 }, align: 'center', crossAlign: 'center' }
@@ -2876,7 +3059,7 @@
       });
       if (!listFrag.childNodes.length) {
         const empty = document.createElement('div');
-        empty.className = 'p-8 text-center text-xs text-slate-400';
+        empty.className = 'm3-empty';
         empty.innerText = q ? '找不到符合的對話' : '尚無對話資料';
         listFrag.appendChild(empty);
       }
@@ -2957,7 +3140,7 @@ ${transcript}
             <input type="password" id="aiKeyInput" placeholder="貼上 Gemini API Key" autocomplete="off">
             <button id="aiKeySubmit" disabled>送出</button>
           </div>
-          <p id="aiKeyError" class="hidden text-[11px] font-bold" style="color:#ba1a1a"></p>
+          <p id="aiKeyError" class="hidden text-[11px] font-bold" style="color:var(--m3-error)"></p>
         </div>`;
       chatMessageFlow.appendChild(wrap);
       const input = wrap.querySelector('#aiKeyInput');
@@ -2986,7 +3169,7 @@ ${transcript}
       if (!currentChatKey) {
         unifiedInput.disabled = true;
         btnUnifiedSend.disabled = true;
-        chatMessageFlow.innerHTML = '<div class="flex-1 flex items-center justify-center text-xs text-slate-400 p-8 text-center">從左邊選一個對話開始</div>';
+        chatMessageFlow.innerHTML = '<div class="m3-empty">從左邊選一個對話開始</div>';
         return;
       }
       unifiedInput.disabled = false;
@@ -3441,14 +3624,14 @@ ${transcript}
             data,
             backgroundColor: pieColors,
             borderWidth: 2,
-            borderColor: '#ffffff'
+            borderColor: '#f2f3fa'
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            legend: { position: 'bottom', labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'circle', padding: 14, font: { size: 12 } } },
             tooltip: {
               callbacks: {
                 label: (ctx) => {
@@ -3498,14 +3681,14 @@ ${transcript}
         type: 'bar',
         data: {
           labels: Array.from({length: 24}, (_, i) => `${i}點`),
-          datasets: [{ data: hours, backgroundColor: '#0061a4', borderRadius: 8 }]
+          datasets: [{ data: hours, backgroundColor: '#9ecaff', hoverBackgroundColor: '#0061a4', borderRadius: 8 }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            y: { beginAtZero: true, grid: { color: '#e0e2e9' } },
             x: {
               grid: { display: false },
               ticks: { font: { size: 10 }, align: 'center', crossAlign: 'center' }
@@ -3821,7 +4004,7 @@ ${transcript}
       loadingBubble.innerHTML = `
         <div class="w-7 shrink-0 flex items-center justify-center">${createAvatarEl('Meta AI', 28).outerHTML}</div>
         <div class="bubble-ai-analysis p-3.5 max-w-[85%] text-xs shadow-xs flex items-center gap-2">
-          <span class="inline-block animate-spin text-[#0284c7]">↻</span>
+          <span aria-hidden="true" class="material-symbols-outlined animate-spin text-[18px]" style="color:var(--m3-primary)">progress_activity</span>
           <span class="text-slate-600 font-medium">分析對話紀錄中...</span>
         </div>
       `;
@@ -4005,7 +4188,7 @@ ${sampleLogs}
             const row = document.createElement('div');
             row.className = 'flex gap-2 items-start w-full mb-2';
             row.innerHTML = `<div class="w-7 shrink-0 flex items-center justify-center">${createAvatarEl('Meta AI', 28).outerHTML}</div>
-              <div class="ai-key-card space-y-2"><p class="text-[13px] font-medium">AI 回覆失敗：${escapeHtml(e.message || '請檢查網路與 API Key')}</p>
+              <div class="ai-key-card m3-error-card space-y-2"><p class="text-[13px] font-medium">AI 回覆失敗：${escapeHtml(e.message || '請檢查網路與 API Key')}</p>
               <button type="button">重試</button></div>`;
             row.querySelector('button').addEventListener('click', () => {
               row.remove();
@@ -4096,7 +4279,7 @@ ${recentDialog || '（這是新對話的第一句）'}
       row.className = 'flex gap-2 items-end w-full mb-1';
       row.innerHTML = `
         <div class="w-7 shrink-0 flex items-end justify-center">${createAvatarEl(targetName, 28).outerHTML}</div>
-        <div class="bg-[#f2f3f5] px-3.5 py-2.5 rounded-[18px] flex items-center gap-1">
+        <div class="bubble-other px-4 py-3 flex items-center gap-1">
           <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
         </div>
       `;
@@ -4251,12 +4434,12 @@ ${recentDialog || '（這是新對話的第一句）'}
       } else if (msg.share) {
         const cls = classifyMessage(msg);
         const card = document.createElement('div');
-        card.className = `mt-1 rounded-xl px-2.5 py-2 text-[11px] leading-snug ${isMe ? 'bg-white/20' : 'bg-slate-200/70'}`;
+        card.className = `m3-share-card mt-1 leading-snug ${isMe ? 'bg-white/20' : 'm3-share-card-other'}`;
         // 類型標籤 + 來源（轉發/自己貼），不只丟裸連結
         const head = document.createElement('div');
         head.className = 'flex items-center gap-1.5 flex-wrap';
         const chip = document.createElement('span');
-        chip.className = `font-bold px-1.5 py-0.5 rounded-md ${isMe ? 'bg-white/25' : 'bg-white/80 text-slate-700'}`;
+        chip.className = `m3-share-chip font-bold ${isMe ? 'bg-white/25' : 'm3-share-chip-other'}`;
         chip.innerText = SHARE_TYPE_LABELS[cls?.type] || '分享';
         head.appendChild(chip);
         if (cls?.source === 'forwarded' || cls?.source === 'pasted') {
@@ -4297,7 +4480,7 @@ ${recentDialog || '（這是新對話的第一句）'}
         row.className = 'flex flex-wrap gap-1 mt-1';
         msg.reactions.forEach(r => {
           const chip = document.createElement('span');
-          chip.className = `text-[10px] px-1.5 py-0.5 rounded-full ${isMe ? 'bg-white/25' : 'bg-slate-200/80'}`;
+          chip.className = `m3-reaction-chip ${isMe ? 'bg-white/25' : 'm3-reaction-chip-other'}`;
           chip.innerText = r.actor ? `${r.reaction} ${r.actor}` : r.reaction;
           row.appendChild(chip);
         });
@@ -4311,7 +4494,7 @@ ${recentDialog || '（這是新對話的第一句）'}
       const pendingSep = renderDaySeparator(group, container, appendMode);
       if (group[0].system) {
         const line = document.createElement('div');
-        line.className = 'w-full text-center text-[11px] text-slate-400 py-1';
+        line.className = 'm3-system-line';
         line.innerText = systemMessageLabel(group[0]);
         if (appendMode === 'top') {
           container.insertBefore(line, container.firstChild);
@@ -4335,14 +4518,14 @@ ${recentDialog || '（這是新對話的第一句）'}
 
       if (!isMe) {
         const nameLabel = document.createElement('span');
-        nameLabel.className = 'text-[10px] text-slate-400 font-bold ml-2 mb-0.5';
+        nameLabel.className = 'm3-msg-name text-slate-400 font-bold ml-2 mb-0.5';
         nameLabel.innerHTML = isMetaAI ? `<span class="text-indigo-600 font-black">✦ Meta AI</span>` : escapeHtml(first.sender);
         stack.appendChild(nameLabel);
       }
 
       group.forEach((msg, idx) => {
         let pos = '';
-        if (group.length === 1) pos = 'rounded-[20px]';
+        if (group.length === 1) pos = '';  // bubble class already carries shape-l radius
         else if (idx === 0) pos = 'group-first';
         else if (idx === (group.length - 1)) pos = 'group-last';
         else pos = 'group-middle';
@@ -4358,7 +4541,7 @@ ${recentDialog || '（這是新對話的第一句）'}
       const lastMsg = group[group.length - 1];
       if (lastMsg.timestamp_ms) {
         const timeLabel = document.createElement('span');
-        timeLabel.className = 'text-[9px] text-slate-400 mt-0.5 px-1';
+        timeLabel.className = 'm3-msg-time text-slate-400 mt-0.5 px-1';
         const d = lastMsg.date || new Date(lastMsg.timestamp_ms);
         timeLabel.innerText = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         stack.appendChild(timeLabel);
