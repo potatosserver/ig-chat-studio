@@ -15,6 +15,11 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
 
   <style>
+    /* CDN 降級：Tailwind/圖示字體載入失敗時的基本可用版面 */
+    .hidden{display:none!important}
+    body.cdn-fallback{font-family:sans-serif;margin:0}
+    body.cdn-fallback .material-symbols-outlined{font-family:sans-serif;font-size:14px}
+    .chart-fallback{padding:16px;font-size:12px;line-height:1.7;color:var(--m3-on-surface-variant,#43474e);white-space:pre-wrap}
     /* ============================================================
        Material 3 Expressive (M3E) design system
        Seed: blue tonal palette. Shapes: extra-large 28 / large 24 /
@@ -350,7 +355,10 @@
     #navBar button:hover .material-symbols-outlined { background: var(--m3-surface-container-high); }
     #navBar .nav-item.active { background: transparent !important; color: var(--m3-on-surface) !important; }
     #navBar .nav-item.active .material-symbols-outlined { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
-    #navBar button span:last-child { font-size: 11px; font-weight: 600; margin-top: 2px; }
+    #navBar button span:last-child { font-size: 11px; font-weight: 500; margin-top: 2px; }
+    #navBar .nav-item.active span:last-child { font-weight: 700; }
+    #navBar .nav-item:disabled { cursor: not-allowed; }
+    #navBar .nav-item:disabled .material-symbols-outlined { background: transparent !important; }
     @media (max-width: 767px) {
       #navBar button span:last-child { display: block !important; }
       #navBar button { min-width: 52px; padding: 4px 2px; }
@@ -466,6 +474,17 @@
     /* Modals: plain scrim, no blur */
     #roomStatsModal, #tutorialModal, #settingsModal { backdrop-filter: none !important; }
     #roomStatsModal > div > div:first-child { border-color: transparent !important; background: transparent !important; }
+    /* Heatmap fits modal width: cells flex, weekday column sticky */
+    #heatmapScrollBox { overflow-x: hidden !important; }
+    #heatmapGrid { width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
+    #heatmapGrid .heatmap-col { flex: 1 1 0; min-width: 0; }
+    #heatmapGrid .heatmap-weekday-col { flex: 0 0 16px; position: sticky; left: 0; z-index: 2;
+      background: var(--m3-surface-container-low); }
+    #heatmapGrid .heatmap-cell { width: 100%; height: 11px; min-width: 0; }
+    .m3-share-card { max-width: 320px; }
+    .m3-reaction-chip { font-size: 12px !important; }
+    #roomPersonaContainer > div { min-width: 0; overflow: hidden; overflow-wrap: anywhere; }
+    #roomPersonaContainer span { max-width: 100%; }
     /* RWD Support */
     @media (max-width: 767px) {
       .mobile-view-list #chatListCol { display: flex !important; width: 100% !important; }
@@ -476,7 +495,11 @@
       }
       #navBar { padding-bottom: env(safe-area-inset-bottom); }
     }
-    @media (min-width: 768px) {
+    @media (min-width: 768px) and (max-width: 1023px) {
+      #chatListCol { display: flex !important; width: 16rem !important; }
+      #chatRoomCol { display: flex !important; flex: 1 1 0% !important; position: relative !important; }
+    }
+    @media (min-width: 1024px) {
       #chatListCol { display: flex !important; width: 21rem !important; }
       #chatRoomCol { display: flex !important; flex: 1 1 0% !important; position: relative !important; }
     }
@@ -489,7 +512,7 @@
   <!-- ============================================== -->
   <nav id="navBar" class="order-2 md:order-1 bg-white border-t md:border-t-0 md:border-r border-[#e5e7eb] z-30 w-full md:w-20 md:h-full shrink-0 flex items-center shadow-xs">
     <div class="flex flex-row md:flex-col justify-around md:justify-evenly items-center w-full h-full py-1 md:py-6 px-1">
-      <button data-tab="home" disabled class="nav-item active opacity-40 flex flex-col items-center justify-center p-2 rounded-2xl text-[#1877f2] hover:bg-slate-50 transition">
+      <button data-tab="home" disabled class="nav-item opacity-40 flex flex-col items-center justify-center p-2 rounded-2xl text-slate-400 hover:bg-slate-50 transition">
         <span aria-hidden="true" class="material-symbols-outlined text-[26px]">home</span>
         <span class="text-[11px] font-semibold hidden md:block mt-1">首頁</span>
       </button>
@@ -574,7 +597,7 @@
     <!-- -------------------------------------------- -->
     <!-- 1. 首頁 -->
     <!-- -------------------------------------------- -->
-    <section id="tabContentHome" class="absolute inset-0 overflow-y-auto smooth-scroll p-4 md:p-8"><div class="max-w-6xl mx-auto space-y-5">
+    <section id="tabContentHome" class="hidden absolute inset-0 overflow-y-auto smooth-scroll p-4 md:p-8"><div class="max-w-6xl mx-auto space-y-5">
       <div class="text-center py-2 border-b border-slate-200/60">
         <h1 class="text-3xl italic font-extrabold tracking-wide text-slate-900">IG Chat Studio</h1>
       </div>
@@ -655,7 +678,7 @@
     <section id="tabContentMessages" class="mobile-view-list hidden absolute inset-0 bg-white overflow-hidden flex flex-row">
       <div id="chatListCol" class="h-full flex flex-col bg-white shrink-0 overflow-hidden border-r border-[#e5e7eb]">
         <div class="p-3 border-b border-[#e5e7eb] shrink-0">
-          <input type="search" id="chatSearchInput" aria-label="搜尋好友或群組" placeholder="搜尋好友或群組..." class="w-full bg-[#f2f3f5] rounded-2xl px-4 py-2 text-xs outline-none focus:ring-1 focus:ring-[#3797f0] transition">
+          <input type="search" id="chatSearchInput" aria-label="搜尋好友或群組" placeholder="搜尋好友或群組（不查訊息內容）..." class="w-full bg-[#f2f3f5] rounded-2xl px-4 py-2 text-xs outline-none focus:ring-1 focus:ring-[#3797f0] transition">
         </div>
         <div id="unifiedChatList" class="flex-1 overflow-y-auto smooth-scroll divide-y divide-slate-50 min-h-0"></div>
       </div>
@@ -669,7 +692,7 @@
             <div id="headerSingleAvatar" class="shrink-0"></div>
             <div class="min-w-0">
               <h3 id="chatTitleHeader" class="text-sm font-bold text-slate-900 truncate max-w-[38vw] sm:max-w-[240px]">選擇聊天室</h3>
-              <p id="chatSubHeader" class="text-[11px] text-slate-400 truncate">0 位成員</p>
+              <p id="chatSubHeader" class="text-[11px] text-slate-400 truncate">尚未選擇對話</p>
             </div>
           </div>
 
@@ -714,7 +737,7 @@
 
         <div id="unifiedInputBar" class="p-3 bg-white border-t border-[#e5e7eb] flex items-center gap-2 shrink-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div class="relative flex-1 flex items-center">
-            <textarea id="unifiedInput" aria-label="訊息輸入框" rows="1" placeholder="輸入訊息..." class="w-full bg-[#f2f3f5] border-none rounded-2xl px-4 py-2.5 text-xs text-[#262626] outline-none resize-none max-h-24 focus:ring-1 focus:ring-slate-300"></textarea>
+            <textarea id="unifiedInput" aria-label="訊息輸入框" rows="1" placeholder="先從左邊選一個對話" class="w-full bg-[#f2f3f5] border-none rounded-2xl px-4 py-2.5 text-xs text-[#262626] outline-none resize-none max-h-24 focus:ring-1 focus:ring-slate-300"></textarea>
           </div>
           <button id="btnUnifiedSend" class="text-[#3797f0] font-bold text-xs px-3.5 py-2 disabled:opacity-30 transition flex items-center gap-1 shrink-0" disabled>
             <span id="sendBtnIcon" aria-hidden="true" class="material-symbols-outlined text-[18px]">psychology</span>
@@ -728,7 +751,7 @@
   <!-- ============================================== -->
   <!-- 彈窗：單一聊天室深度數據分析 (3大元素精準收斂) -->
   <!-- ============================================== -->
-  <div id="roomStatsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden role="dialog" aria-modal="true">
+  <div id="roomStatsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden" role="dialog" aria-modal="true">
     <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-slate-100">
       <div class="p-5 border-b border-[#e5e7eb] flex justify-between items-center bg-white shrink-0">
         <div>
@@ -743,7 +766,7 @@
         </button>
       </div>
 
-      <div class="p-5 overflow-y-auto smooth-scroll space-y-5 flex-1">
+      <div id="roomStatsScroll" class="p-5 overflow-y-auto smooth-scroll space-y-5 flex-1">
         <!-- 破冰與話題收尾統計 -->
         <div class="grid grid-cols-2 gap-3.5">
           <div class="bg-slate-50 border border-slate-200/70 p-4 rounded-2xl">
@@ -786,7 +809,7 @@
                 影音媒體
               </span>
               <span id="roomTotalMedia" class="text-lg font-black text-slate-800 mt-1 block">0</span>
-              <span class="text-[9px] text-slate-400">圖片 / 影片 / GIF / 語音</span>
+              <span class="text-[9px] text-slate-400">附件數：圖片 / 影片 / GIF / 語音 / 貼圖</span>
             </div>
             <div class="bg-white p-3 rounded-xl border border-slate-200/60 shadow-2xs">
               <span class="text-[11px] font-bold text-amber-600 block flex items-center justify-center gap-1">
@@ -812,11 +835,11 @@
         <!-- 活躍熱度日曆 -->
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70 space-y-2">
           <div class="flex justify-between items-center">
-            <h4 class="text-xs font-bold text-slate-800">活躍熱度日曆</h4>
+            <h4 class="text-xs font-bold text-slate-800">活躍熱度日曆（最近 52 週）</h4>
             <span id="heatmapHoverTip" class="text-[11px] font-bold text-[#3797f0] font-mono">點選或懸停查看日期訊息量</span>
           </div>
           <div id="heatmapScrollBox" class="overflow-x-auto smooth-scroll pb-1">
-            <div id="heatmapGrid" class="flex gap-1 min-w-[550px] p-2 bg-white rounded-xl border border-slate-200"></div>
+            <div id="heatmapGrid" class="flex gap-[3px] p-2 bg-white rounded-xl border border-slate-200"></div>
           </div>
           <div class="flex items-center justify-end gap-1.5 text-[10px] text-slate-400 pt-0.5">
             <span>少</span>
@@ -847,7 +870,7 @@
   </div>
 
   <!-- 教學彈窗 -->
-  <div id="tutorialModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden role="dialog" aria-modal="true">
+  <div id="tutorialModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden" role="dialog" aria-modal="true">
     <div class="bg-white rounded-3xl max-w-xl w-full max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl border border-slate-100">
       <div class="p-4 border-b border-[#e5e7eb] flex justify-between items-center">
         <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
@@ -915,7 +938,7 @@
   </div>
 
   <!-- 設定彈窗 -->
-  <div id="settingsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden role="dialog" aria-modal="true">
+  <div id="settingsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden" role="dialog" aria-modal="true">
     <div class="bg-white rounded-3xl max-w-sm w-full max-h-[90dvh] overflow-y-auto smooth-scroll p-6 space-y-4 shadow-2xl">
       <div class="flex justify-between items-center border-b border-[#e5e7eb] pb-3">
         <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
@@ -930,7 +953,8 @@
       <div class="space-y-3.5 text-xs">
         <div>
           <label class="block font-bold text-slate-700 mb-1">Gemini API Key</label>
-          <input type="password" id="cfgApiKey" placeholder="貼上 API Key" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-[#3797f0]">
+          <div class="flex gap-2"><input type="password" id="cfgApiKey" autocomplete="new-password" spellcheck="false" placeholder="貼上 API Key" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-[#3797f0]"><button id="btnDeleteApiKey" class="bg-rose-50 text-rose-600 px-3 py-1.5 rounded-xl font-bold shrink-0">刪除金鑰</button></div>
+          <p class="text-[10px] text-slate-400 leading-relaxed mt-1">金鑰只存在此裝置的瀏覽器。使用 AI 功能時，最近 600 則對話逐字稿會送到 Google Gemini 處理。</p>
         </div>
         <div>
           <label class="block font-bold text-slate-700 mb-1">本人身分校正</label>
@@ -944,7 +968,7 @@
           <p id="cacheUsageText" class="text-slate-500 leading-relaxed">讀取中…</p>
           <label class="flex items-center gap-2 cursor-pointer text-slate-700">
             <input type="checkbox" id="chkStoreVideos" class="w-4 h-4 text-[#3797f0] rounded border-slate-300 focus:ring-0">
-            <span>也儲存影片與語音（約 676MB，預設關；關閉時看過才存圖片）</span>
+            <span id="storeVideosLabel">也儲存影片與語音（預設關；關閉時看過才存圖片）</span>
           </label>
           <button id="btnRestoreMediaSettings" class="hidden w-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 py-2.5 rounded-xl font-bold transition">恢復圖片（已記住的 ZIP）</button>
           <button id="btnClearCache" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 py-2.5 rounded-xl font-bold transition">清除快取資料</button>
@@ -961,7 +985,7 @@
 
   <script>
     // 版本字串：每次改版更新，讓使用者能在設定裡確認是不是最新版
-    const APP_VERSION = 'v2026.12.26-9';
+    const APP_VERSION = 'v2026.12.26-10';
     document.getElementById('appVersion').innerText = APP_VERSION;
     // 強制更新：只清 Cache Storage + 繞過 HTTP 快取重新載入，不動 IndexedDB 對話/圖片資料
     document.getElementById('btnForceUpdate').addEventListener('click', async () => {
@@ -1109,8 +1133,9 @@
                              source: 'pasted', url: chosen.url };
       }
 
-      // 備援：只有系統附件文字、沒有 share 欄位（舊快取/已刪除內容）
-      if (RE_ATTACHMENT.test(content) || content === '[分享]') {
+      // 「傳送了 N 個附件」只是系統文字、無結構欄位時不算分享（避免灌水）；
+      // 舊快取的 [分享] 佔位仍算分享。
+      if (content === '[分享]') {
         return { type: 'share_unknown', category: 'reels_posts', source: 'system', url: '' };
       }
       const placeholders = { '[照片]': 'photo', '[影片]': 'video', '[語音]': 'audio', '[GIF]': 'gif', '[貼圖]': 'sticker' };
@@ -1313,6 +1338,7 @@
     const zipMediaInflight = new Map();      // uri -> Promise，避免重複解同一張
     const ZIP_MEDIA_URL_CAP = 80;            // 已解媒體 object URL 上限（LRU 淘汰）
     let myIdentity = '';
+    let archiveReady = false;  // 快取載入/匯入完成前禁止寫 archive，避免空資料清掉快取
     let chartInstances = {};
     // Chart.js follows the M3E type scale and tonal grid/tooltip roles
     if (window.Chart) {
@@ -1326,12 +1352,56 @@
       Chart.defaults.plugins.tooltip.padding = 12;
       Chart.defaults.plugins.tooltip.displayColors = false;
     }
+    // CDN 降級：Tailwind 失敗加 fallback class；圖示字體失敗把 ligature 換成符號，不露英文原文
+    if (!window.tailwind) document.body?.classList.add('cdn-fallback');
+    const ICON_FALLBACK = { home:'⌂', chat_bubble:'💬', folder_open:'📁', folder_zip:'🗜', help:'?', settings:'⚙', close:'✕', analytics:'📊', delete_sweep:'🗑', download:'⬇', waving_hand:'👋', history:'🕘', smart_toy:'🤖', psychology:'🧠', send:'➤', tune:'⚙', arrow_back:'←', bolt:'⚡', nights_stay:'🌙', perm_media:'🖼', movie:'🎬', image:'🖼', link:'🔗', open_in_new:'↗', progress_activity:'◌' };
+    function applyIconFallback(root = document) {
+      root.querySelectorAll('.material-symbols-outlined').forEach(el => {
+        const name = el.textContent.trim();
+        if (ICON_FALLBACK[name]) el.textContent = ICON_FALLBACK[name];
+      });
+    }
+    if (document.fonts?.ready) document.fonts.ready.then(() => {
+      try { if (!document.fonts.check('24px "Material Symbols Outlined"')) applyIconFallback(); } catch { applyIconFallback(); }
+    });
+    function chartFallback(canvasId, text) {
+      const cv = document.getElementById(canvasId); if (!cv) return;
+      let el = cv.parentElement.querySelector('.chart-fallback');
+      if (!el) { el = document.createElement('div'); el.className = 'chart-fallback'; cv.parentElement.appendChild(el); }
+      el.textContent = text; cv.style.display = 'none';
+    }
+    function chartRestore(canvasId) {
+      const cv = document.getElementById(canvasId); if (!cv) return;
+      cv.style.display = ''; cv.parentElement.querySelector('.chart-fallback')?.remove();
+    }
     const FIXED_MODEL = 'gemini-3.5-flash-lite';
+    // Gemini fetch：60 秒 timeout + 錯誤訊息帶原因
+    async function geminiFetch(key, body, signal) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(new Error('Gemini 請求逾時（60 秒），請檢查網路後重試')), 60000);
+      if (signal) signal.addEventListener('abort', () => ctrl.abort(signal.reason), { once: true });
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${FIXED_MODEL}:generateContent`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify(body), signal: ctrl.signal });
+        if (!res.ok) {
+          let detail = '';
+          try { const j = await res.json(); detail = j?.error?.message || ''; } catch {}
+          throw new Error(`Gemini 請求失敗（HTTP ${res.status}）${detail ? '：' + detail : '，請確認 API Key 與額度'}`);
+        }
+        return await res.json();
+      } catch (e) {
+        if (e?.name === 'AbortError' && ctrl.signal.reason?.message) throw ctrl.signal.reason;
+        throw e;
+      } finally { clearTimeout(timer); }
+    }
 
     let currentChatKey = '';
     let currentMode = 'history';
     let historyRenderStartIndex = 0;
+    let historyRenderEndIndex = 0;
     const CHUNK_SIZE = 80;
+    const MAX_RENDER_MSGS = 480;  // DOM 視窗上限，捲動時回收另一端
 
     let aiGroupMembers = [];
     let systemPromptBase = '';
@@ -1454,6 +1524,7 @@
 
     // 快取只存一份 messages + 對話 meta；舊格式（allMessages+chatMap 兩份）也能載入
     async function saveArchive() {
+      if (!archiveReady || !allMessages.length) return false;
       const messages = allMessages.map(({ date, ...rest }) => rest);
       await dbPut("archive", "data", { version: 2, messages, chats: chatMeta, myIdentity });
     }
@@ -1478,6 +1549,7 @@
       mergeSystemReactions(allMessages, myIdentity);
       deriveChatMap();
       rebuildDirectChatCache();
+      archiveReady = true;
       return true;
     }
 
@@ -1569,11 +1641,25 @@
       }
       const file = findMediaFile(uri);
       if (!file) return null;
-      if (!mediaObjectUrls.has(file)) mediaObjectUrls.set(file, URL.createObjectURL(file));
+      if (!mediaObjectUrls.has(file)) {
+        mediaObjectUrls.set(file, URL.createObjectURL(file));
+        while (mediaObjectUrls.size > 80) {  // 資料夾模式 object URL 上限（LRU）
+          const [oldFile, oldUrl] = mediaObjectUrls.entries().next().value;
+          mediaObjectUrls.delete(oldFile); URL.revokeObjectURL(oldUrl);
+        }
+      } else { const u = mediaObjectUrls.get(file); mediaObjectUrls.delete(file); mediaObjectUrls.set(file, u); }
       return mediaObjectUrls.get(file);
     }
 
     // 非同步補齊：IndexedDB Blob → ZIP entry 按需解出（不預先整包解壓）
+    let mediaHeavyActive = 0; const mediaHeavyWaiters = [];
+    async function withHeavyMediaSlot(uri, fn) {
+      if (!/\.(mp4|mov|m4a|mp3|ogg|wav)$/i.test(uri || '')) return fn();
+      if (mediaHeavyActive >= 2) await new Promise(r => mediaHeavyWaiters.push(r));
+      mediaHeavyActive++;
+      try { return await fn(); }
+      finally { mediaHeavyActive--; mediaHeavyWaiters.shift()?.(); }
+    }
     async function mediaAsyncUrl(uri) {
       const sync = mediaSyncUrl(uri);
       if (sync) return sync;
@@ -1594,7 +1680,7 @@
       if (!entry || !zipSourceFile) return null;
       if (!zipMediaInflight.has(uri)) {
         zipMediaInflight.set(uri, (async () => {
-          const blob = await extractZipEntryBlob(zipSourceFile, entry);
+          const blob = await withHeavyMediaSlot(uri, () => extractZipEntryBlob(zipSourceFile, entry));
           const url = URL.createObjectURL(blob);
           mediaBlobUrls.set(uri, url);
           trimMediaBlobUrls();
@@ -1660,6 +1746,7 @@
             if (it.uri && !/^https?:\/\//i.test(it.uri)) uris.add(it.uri);
           }
         }
+        if (typeof m.sticker === 'string' && !/^https?:\/\//i.test(m.sticker)) uris.add(m.sticker);
       }
       return uris;
     }
@@ -1673,6 +1760,7 @@
             if (it.uri && !/^https?:\/\//i.test(it.uri)) uris.add(it.uri);
           }
         }
+        if (typeof m.sticker === 'string' && !/^https?:\/\//i.test(m.sticker)) uris.add(m.sticker);
       }
       return uris;
     }
@@ -1793,8 +1881,10 @@
         batch = []; batchBytes = 0;
         return ok;
       };
+      if (plan.fitsQuota === false) setCacheStatus('儲存空間不足，將只存入放得下的圖片');
       for (const it of plan.queue) {
         if (gen !== cacheGeneration || bulkPersistCancel) break;
+        if (it.size && storedBytes + it.size > byteBudget) { bulkPersist.failed = true; break; }  // 先估再存，不硬爆
         try {
           const blob = it.file || await extractZipEntryBlob(zipSourceFile, it.entry);
           batch.push([it.uri, blob]);
@@ -1893,22 +1983,34 @@
     }
     // 選 ZIP：優先 File System Access（拿到 handle 記住），不支援 fallback 一般 input
     async function pickZipFile(onPicked) {
-      if (window.showOpenFilePicker) {
+      const acceptFile = (file, handle) => {
+        if (!file) return;
+        if (!/\.zip$/i.test(file.name || '')) {
+          showSnackbar('選到的不是 .zip 檔，請選 Instagram 匯出的 ZIP 檔', true);
+          return;
+        }
+        onPicked(file, handle);
+      };
+      // ?fallback=1：停用 showOpenFilePicker，直接走一般 file input（自動化/相容性測試用）
+      const forceFallback = new URLSearchParams(location.search).get('fallback') === '1';
+      if (!forceFallback && window.showOpenFilePicker) {
         try {
           const [handle] = await window.showOpenFilePicker({
             types: [{ description: 'Instagram 匯出 ZIP', accept: { 'application/zip': ['.zip'] } }],
             multiple: false
           });
           const file = await handle.getFile();
-          onPicked(file, handle);
+          acceptFile(file, handle);
           return;
         } catch (e) {
           if (e?.name === 'AbortError') return;  // 使用者取消
           console.warn('showOpenFilePicker 失敗，改用一般選檔', e);
+          showSnackbar('系統選檔失敗，已改用一般選檔，請再選一次 ZIP 檔', true);
         }
       }
       const input = document.getElementById('zipInput');
-      input.onchange = () => { const f = input.files[0]; if (f) onPicked(f, null); };
+      input.value = '';
+      input.onchange = () => { const f = input.files[0]; input.value = ''; acceptFile(f, null); };
       input.click();
     }
 
@@ -1996,7 +2098,7 @@
       else el.style.backgroundColor = bg;
       el.style.width = `${size}px`;
       el.style.height = `${size}px`;
-      el.innerText = (name === 'Meta AI') ? 'AI' : (name || '?').trim().charAt(0).toUpperCase();
+      el.innerText = (name === 'Meta AI') ? 'AI' : ((name || '?').match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase();
       return el;
     }
 
@@ -2035,6 +2137,17 @@
     function activateStudio() {
       document.getElementById('uploadOverlay').classList.add('hidden');
       document.querySelectorAll('.nav-item').forEach(b => { b.disabled = false; b.classList.remove('opacity-40'); });
+      // 載入後才顯示統計/訊息區，並確保只有一個導覽選取態（預設首頁）
+      let activeBtn = document.querySelector('.nav-item.active:not([disabled])');
+      if (!activeBtn) {
+        activeBtn = document.querySelector('.nav-item[data-tab="home"]');
+        activeBtn.classList.add('active', 'text-[#1877f2]');
+        activeBtn.classList.remove('text-slate-400');
+      }
+      document.querySelectorAll('.nav-item').forEach(b =>
+        b.setAttribute('aria-current', b === activeBtn ? 'page' : 'false'));
+      document.getElementById('tabContentHome').classList.toggle('hidden', activeBtn.dataset.tab !== 'home');
+      document.getElementById('tabContentMessages').classList.toggle('hidden', activeBtn.dataset.tab !== 'messages');
       if (!currentChatKey) switchMode(currentMode);
       setupTimeSliderBounds();
       initSliderDrag();
@@ -2093,6 +2206,8 @@
         });
         btn.classList.add('active', 'text-[#1877f2]');
         btn.classList.remove('text-slate-400');
+        document.querySelectorAll('.nav-item').forEach(b =>
+          b.setAttribute('aria-current', b === btn ? 'page' : 'false'));
 
         const tab = btn.dataset.tab;
         document.getElementById('tabContentHome').classList.toggle('hidden', tab !== 'home');
@@ -2146,14 +2261,19 @@
       refreshCacheUsage();
     });
     document.getElementById('cfgApiKey').addEventListener('change', (e) => localStorage.setItem('GEMINI_API_KEY', e.target.value.trim()));
+    document.getElementById('btnDeleteApiKey').addEventListener('click', () => {
+      localStorage.removeItem('GEMINI_API_KEY');
+      document.getElementById('cfgApiKey').value = '';
+      showSnackbar('Gemini API Key 已刪除');
+    });
     document.getElementById('btnSaveIdentity').addEventListener('click', async () => {
       const val = document.getElementById('cfgMyIdentity').value.trim();
       if (val) {
         myIdentity = val;
         localStorage.setItem('IG_STUDIO_MY_IDENTITY', val);
         showSnackbar(`本人身分已校正為：${myIdentity}`);
-        await saveArchive();
-        updateHomeCharts();
+        if (archiveReady && allMessages.length) await saveArchive();
+        if (allMessages.length) updateHomeCharts();
       }
     });
     // ---- 快取用量與清除 ----
@@ -2164,12 +2284,23 @@
       const imgTotal = imgUris.size;
       const imgStored = [...imgUris].filter(u => mediaCacheKeys.has(u)).length;
       const parts = [
-        `訊息 ${allMessages.length.toLocaleString()} 則`,
+        `訊息 ${realMsgs(allMessages).length.toLocaleString()} 則（不含系統訊息）`,
         `對話 ${Object.keys(chatMap).length.toLocaleString()} 個`,
         `已存圖片 ${imgStored.toLocaleString()} / ${imgTotal.toLocaleString()} 張`
       ];
       if (zipFileHandle) parts.push(`已記住 ZIP：${zipHandleName || '匯出檔'}（重載可一鍵恢復圖片）`);
       document.getElementById('btnRestoreMediaSettings').classList.toggle('hidden', !zipFileHandle || !!zipSourceFile);
+      { // 影片/語音實際大小（真實值，不寫死）
+        let vBytes = 0, vCount = 0;
+        for (const m of allMessages) for (const f of ['videos','audio_files']) for (const it of (m[f]||[])) {
+          const file = findMediaFile(it.uri); const entry = !file && zipSourceFile ? findZipMediaEntry(it.uri) : null;
+          const sz = file ? file.size : (entry ? entry.size : 0); if (sz) { vBytes += sz; vCount++; }
+        }
+        const lbl = document.getElementById('storeVideosLabel');
+        if (lbl) lbl.innerText = vCount
+          ? `也儲存影片與語音（共 ${vCount.toLocaleString()} 個、約 ${(vBytes/1048576).toFixed(0)} MB，預設關）`
+          : '也儲存影片與語音（預設關；關閉時看過才存圖片）';
+      }
       try {
         if (navigator.storage?.estimate) {
           const { usage, quota } = await navigator.storage.estimate();
@@ -2228,6 +2359,7 @@
       aiHistoryChains.clear();
       currentMode = 'history';
       historyRenderStartIndex = 0;
+      archiveReady = false;
       aiGroupMembers = [];
       systemPromptBase = '';
       globalMinTimestamp = 0;
@@ -2247,6 +2379,14 @@
         const input = document.getElementById(id);
         if (input) input.value = '';
       }
+      document.getElementById('tabContentHome').classList.add('hidden');
+      document.getElementById('tabContentMessages').classList.add('hidden');
+      document.querySelectorAll('.nav-item').forEach(b => {
+        b.disabled = true;
+        b.classList.add('opacity-40', 'text-slate-400');
+        b.classList.remove('active', 'text-[#1877f2]');
+        b.setAttribute('aria-current', 'false');
+      });
       document.getElementById('uploadOverlay').classList.remove('hidden');
       showNavBarOnMobile();
     }
@@ -2278,7 +2418,8 @@
       refreshCacheUsage();
       if (deleted) { document.getElementById('settingsModal').classList.add('hidden'); showSnackbar('快取資料已清除。Gemini API Key 與本人身分設定已保留，請重新選 ZIP 或資料夾載入。'); }
     });
-    document.getElementById('btnReupload').addEventListener('click', () => {
+    document.getElementById('btnReupload').addEventListener('click', (e) => {
+      e.currentTarget.blur();  // 資料夾不是分頁，不留選取/焦點外觀，導覽指示維持目前分頁
       document.getElementById('loaderBox').classList.add('hidden');
       document.getElementById('uploadOverlay').classList.remove('hidden');
     });
@@ -2317,7 +2458,7 @@
       document.getElementById('mediaNotice').classList.add('hidden');
     });
     document.getElementById('mediaFolderInput').addEventListener('change', async (e) => {
-      const allFiles = Array.from(e.target.files);
+      const allFiles = Array.from(e.target.files); e.target.value = '';
       if (!allFiles.length) return;
       indexMediaFiles(allFiles);
       mediaNoticeDismissed = false;
@@ -2343,8 +2484,15 @@
     // IG 匯出常見 latin1 mojibake（UTF-8 位元組被當 latin1 字元）。
     // 只有全部碼位 ≤255 且能以 UTF-8 嚴格解碼時才轉；正常中文/emoji
     // （碼位 >255）原樣保留，不會被 Uint8Array 截斷弄壞。
+    const _fixEncCache = new Map();
     function fixEncoding(str) {
       if (!str || typeof str !== 'string') return str || '';
+      if (str.length <= 64) { const hit = _fixEncCache.get(str); if (hit !== undefined) return hit; }
+      const _out = fixEncodingRaw(str);
+      if (str.length <= 64) { if (_fixEncCache.size > 5000) _fixEncCache.clear(); _fixEncCache.set(str, _out); }
+      return _out;
+    }
+    function fixEncodingRaw(str) {
       for (let i = 0; i < str.length; i++) {
         if (str.charCodeAt(i) > 255) return str;
       }
@@ -2416,7 +2564,7 @@
       const entries = [];
       let off = 0;
       for (let n = 0; n < total && off + 46 <= cd.length; n++) {
-        if (zipU32(cd, off) !== 0x02014b50) break;
+        if (zipU32(cd, off) !== 0x02014b50) throw new Error('ZIP 目錄損壞（第 ' + (n + 1) + ' 筆），檔案可能不完整');
         const flags = zipU16(cd, off + 8);
         const method = zipU16(cd, off + 10);
         let compSize = zipU32(cd, off + 20);
@@ -2439,9 +2587,11 @@
           }
           eOff += 4 + len;
         }
+        if (off + 46 + nameLen + extraLen + commentLen > cd.length) throw new Error('ZIP 目錄截斷，檔案可能不完整');
         entries.push({ name, method, compSize, size, localOffset, flags });
         off += 46 + nameLen + extraLen + commentLen;
       }
+      if (entries.length !== total) throw new Error('ZIP 目錄不完整：應有 ' + total + ' 筆、只讀到 ' + entries.length + ' 筆');
       return entries;
     }
     // 解出單一 entry 為 Blob（不整包解壓；store 直接 slice 零複製成本低）
@@ -2486,6 +2636,8 @@
     // Worker：JSON 解析/正規化/去重/排序全在背景，主執行緒只收進度
     function buildParseWorker() {
       const src = `
+        const _fixEncCache = new Map();
+        const fixEncodingRaw = ${fixEncodingRaw.toString()};
         const fixEncoding = ${fixEncoding.toString()};
         const zipU16 = ${zipU16.toString()};
         const zipU32 = ${zipU32.toString()};
@@ -2556,7 +2708,7 @@
                       item.reactions = msg.reactions.map(r => ({ reaction: fixEncoding(r.reaction || '') || (r.sticker_reaction ? '🏷️' : ''), actor: fixEncoding(r.actor || '') })).filter(r => r.reaction);
                     }
                     if (msg.call_duration != null) item.call_duration = Number(msg.call_duration);
-                    if (msg.sticker) item.sticker = true;
+                    if (msg.sticker) item.sticker = msg.sticker.uri || true;
                     const key = chatKey + '|' + ts + '|' + sender + '|' + item.content + '|' +
                       ['photos','videos','audio_files','gifs'].map(f => (item[f] || []).map(x => x.uri).join(',')).join('|') +
                       '|' + (item.share ? item.share.link + '|' + item.share.share_text + '|' + item.share.original_content_owner : '') +
@@ -2620,6 +2772,7 @@
         showSnackbar(`有 ${result.failedFiles || 0} 個對話檔讀取失敗、${result.skippedMsgs || 0} 則訊息時間異常已略過，其餘正常載入`, true);
       }
       navigator.storage?.persist?.().catch(() => {});
+      archiveReady = true;
       mergeSystemReactions(allMessages, myIdentity);
       deriveChatMap(true);  // Worker 已排序，主執行緒不重排
       rebuildDirectChatCache();
@@ -2637,6 +2790,10 @@
     }
 
     async function processZipFile(file, handle = null) {
+      if (!file || !/\.zip$/i.test(file.name || '')) {
+        showSnackbar('選到的不是 .zip 檔，請選 Instagram 匯出的 ZIP 檔', true);
+        return;
+      }
       showLoader();
       setProgress('讀取 ZIP 索引', 1, `${file.name}（${(file.size / 1048576).toFixed(0)} MB）`, true);
       try {
@@ -2647,6 +2804,7 @@
         console.error(err);
         setProgress('載入失敗', 0, err.message, true);
         showSnackbar('ZIP 載入失敗：' + err.message, true);
+        if (allMessages.length) { document.getElementById('uploadOverlay').classList.add('hidden'); activateStudio(); }
       }
     }
 
@@ -2665,18 +2823,22 @@
         console.error(err);
         setProgress('載入失敗', 0, err.message, true);
         showSnackbar('資料夾載入失敗：' + err.message, true);
+        if (allMessages.length) { document.getElementById('uploadOverlay').classList.add('hidden'); activateStudio(); }
       }
     }
 
     const folderInput = document.getElementById('folderInput');
     folderInput.addEventListener('change', async (e) => {
-      const allFiles = Array.from(e.target.files);
+      const allFiles = Array.from(e.target.files); e.target.value = '';
       const files = allFiles.filter(f => /message_\d+\.json$/i.test(f.name));
       if (files.length) processFiles(files, allFiles);
       else if (allMessages.length && allFiles.length) {
         indexMediaFiles(allFiles);
         updateMediaNotice();
         if (currentChatKey) switchMode(currentMode, true);
+      }
+      else if (allFiles.length) {
+        showSnackbar('選到的資料夾裡找不到 message_*.json，請確認選的是 Instagram 匯出根資料夾', true);
       }
     });
 
@@ -2879,7 +3041,7 @@
         if (m.system) continue;
         if (onlyDM && !directChatCache[m.chat]) continue;
         if (excludeMedia && isMediaOrPostMessage(m)) continue;
-        filteredCount++;
+        if (m.sender !== 'Meta AI') filteredCount++;  // 總量與排行同口徑：不含 Meta AI
         uniqueChats.add(m.chat);
         if (!firstFiltered) firstFiltered = m;
         lastFiltered = m;
@@ -2906,6 +3068,12 @@
         .sort((a, b) => b[1] - a[1])
         .slice(0, 10);
 
+      if (!window.Chart) {
+        chartFallback('senderChart', '圖表元件載入失敗（CDN）。好友排行：' + friendsOnly.map(x => `${x[0]} ${x[1].toLocaleString()} 則`).join('、'));
+        chartFallback('hourlyChart', '圖表元件載入失敗（CDN）。24 小時分佈：' + hours.map((c,i)=>`${i}點 ${c}`).join('、'));
+        return;
+      }
+      chartRestore('senderChart'); chartRestore('hourlyChart');
       const ctxSender = document.getElementById('senderChart').getContext('2d');
       if (chartInstances.sender) {
         chartInstances.sender.data.labels = friendsOnly.map(x => x[0]);
@@ -3070,6 +3238,7 @@
 
     async function openChatRoom(chatKey) {
       currentChatKey = chatKey;
+      [btnOpenRoomStats, btnHistoryClearAi, btnExportJson].forEach(b => { b.disabled = false; b.classList.remove('opacity-40'); });
       initUnifiedChatList(chatSearchInput.value.trim());
       const chatTitle = chatTitleOf(chatKey);
 
@@ -3137,7 +3306,7 @@ ${transcript}
         <div class="ai-key-card space-y-3">
           <p class="text-[13px] leading-relaxed font-medium">先填入 Gemini API Key 才能開始模擬。金鑰只存在這台裝置的瀏覽器裡，不會上傳到其他地方。</p>
           <div class="flex gap-2 items-center">
-            <input type="password" id="aiKeyInput" placeholder="貼上 Gemini API Key" autocomplete="off">
+            <input type="password" id="aiKeyInput" placeholder="貼上 Gemini API Key" autocomplete="new-password" spellcheck="false">
             <button id="aiKeySubmit" disabled>送出</button>
           </div>
           <p id="aiKeyError" class="hidden text-[11px] font-bold" style="color:var(--m3-error)"></p>
@@ -3165,14 +3334,18 @@ ${transcript}
     }
 
     let switchModeToken = 0;
+    const historyScrollByChat = new Map();
     async function switchMode(mode, forceRefresh = false) {
       if (!currentChatKey) {
         unifiedInput.disabled = true;
+        unifiedInput.placeholder = '先從左邊選一個對話';
         btnUnifiedSend.disabled = true;
+        [btnOpenRoomStats, btnHistoryClearAi, btnExportJson].forEach(b => { b.disabled = true; b.classList.add('opacity-40'); });
         chatMessageFlow.innerHTML = '<div class="m3-empty">從左邊選一個對話開始</div>';
         return;
       }
       unifiedInput.disabled = false;
+      if (currentMode === 'history' && mode === 'ai') historyScrollByChat.set(currentChatKey, unifiedScrollBox.scrollTop);
       const token = ++switchModeToken;
       const chatKeyAtSwitch = currentChatKey;
       const stillCurrent = () => token === switchModeToken && currentChatKey === chatKeyAtSwitch && currentMode === mode;
@@ -3193,8 +3366,10 @@ ${transcript}
         sendBtnText.innerText = "問 AI";
 
         chatMessageFlow.innerHTML = '';
+        chatMessageFlow._daySeps = new Map();
         const visMsgs = visibleCacheFor(currentChatKey);
         historyRenderStartIndex = Math.max(0, visMsgs.length - CHUNK_SIZE);
+        historyRenderEndIndex = visMsgs.length;
         const initialBatch = visMsgs.slice(historyRenderStartIndex);
         const clusters = groupContinuousMessages(initialBatch);
         clusters.forEach(c => renderMessageCluster(c, chatMessageFlow, 'bottom'));
@@ -3219,6 +3394,7 @@ ${transcript}
         sendBtnText.innerText = "傳送";
 
         chatMessageFlow.innerHTML = '';
+        chatMessageFlow._daySeps = new Map();
         const savedHistory = (await dbGet("ai_history", chatKeyAtSwitch)) || [];
         if (!stillCurrent()) return;
         const clusters = groupContinuousMessages(savedHistory);
@@ -3230,7 +3406,10 @@ ${transcript}
         renderAiKeyPrompt();
       }
 
-      setTimeout(() => unifiedScrollBox.scrollTop = unifiedScrollBox.scrollHeight, 40);
+      setTimeout(() => {
+        const saved = mode === 'history' ? historyScrollByChat.get(chatKeyAtSwitch) : null;
+        unifiedScrollBox.scrollTop = saved != null ? saved : unifiedScrollBox.scrollHeight;
+      }, 40);
     }
 
     document.getElementById('btnBackChatList').addEventListener('click', () => {
@@ -3239,25 +3418,51 @@ ${transcript}
       showNavBarOnMobile();
     });
 
+    function renderedMsgCount() {
+      let n = 0;
+      for (const el of chatMessageFlow.querySelectorAll('.msg-cluster')) n += Number(el.dataset.msgCount || 1);
+      return n;
+    }
+    // DOM 視窗回收：超過上限移除另一端 cluster（QA 卡保留），捲動位置補償不跳
+    function trimHistoryWindow(fromBottom) {
+      while (renderedMsgCount() > MAX_RENDER_MSGS) {
+        const clusters = [...chatMessageFlow.querySelectorAll('.msg-cluster:not([data-qa])')];
+        if (!clusters.length) break;
+        const el = fromBottom ? clusters[clusters.length - 1] : clusters[0];
+        const cnt = Number(el.dataset.msgCount || 1);
+        const h = el.offsetHeight;
+        // 連同孤兒日期分隔線一起移除
+        const sib = fromBottom ? el.previousElementSibling : el.nextElementSibling;
+        el.remove();
+        if (sib?.dataset?.daySep) { chatMessageFlow._daySeps?.delete(sib.dataset.daySep); sib.remove(); }
+        if (fromBottom) historyRenderEndIndex = Math.max(historyRenderStartIndex, historyRenderEndIndex - cnt);
+        else { historyRenderStartIndex += cnt; unifiedScrollBox.scrollTop -= h; }
+      }
+    }
     unifiedScrollBox.addEventListener('scroll', () => {
       if (currentMode !== 'history') return;
+      const msgs = visibleCacheFor(currentChatKey);
       if (unifiedScrollBox.scrollTop <= 20 && historyRenderStartIndex > 0) {
         const spinner = document.getElementById('historyTopSpinner');
         spinner.classList.remove('hidden');
-
         const prevHeight = unifiedScrollBox.scrollHeight;
         const newStartIndex = Math.max(0, historyRenderStartIndex - CHUNK_SIZE);
-        const msgs = visibleCacheFor(currentChatKey);
         const olderBatch = msgs.slice(newStartIndex, historyRenderStartIndex);
         historyRenderStartIndex = newStartIndex;
-
         const clusters = groupContinuousMessages(olderBatch);
         for (let i = clusters.length - 1; i >= 0; i--) {
           renderMessageCluster(clusters[i], chatMessageFlow, 'top');
         }
-
         unifiedScrollBox.scrollTop = unifiedScrollBox.scrollHeight - prevHeight;
+        trimHistoryWindow(true);
         spinner.classList.add('hidden');
+      } else if (unifiedScrollBox.scrollHeight - unifiedScrollBox.scrollTop - unifiedScrollBox.clientHeight <= 200
+                 && historyRenderEndIndex < msgs.length) {
+        const newEnd = Math.min(msgs.length, historyRenderEndIndex + CHUNK_SIZE);
+        const batch = msgs.slice(historyRenderEndIndex, newEnd);
+        historyRenderEndIndex = newEnd;
+        groupContinuousMessages(batch).forEach(c => renderMessageCluster(c, chatMessageFlow, 'bottom'));
+        trimHistoryWindow(false);
       }
     });
 
@@ -3298,19 +3503,21 @@ ${transcript}
     // jieba-wasm 懶載入：只有 Segmenter 缺中文詞典（平板）才載，桌面正常斷詞不增加負擔。
     // jsdelivr 實測：jieba-wasm@2.4.0 pkg/web，js 約 14KB、wasm 4.02MB（brotli 傳輸約 2.59MB）。
     const JIEBA_CDN_URL = 'https://cdn.jsdelivr.net/npm/jieba-wasm@2.4.0/pkg/web/jieba_rs_wasm.js';
-    let jiebaSegmentFn = null, jiebaLoadPromise = null, jiebaLoadFailed = false;
+    let jiebaSegmentFn = null, jiebaLoadPromise = null, jiebaLoadFailed = false, jiebaAttempts = 0;
     function loadJiebaSegmenter() {
       if (jiebaSegmentFn) return Promise.resolve(jiebaSegmentFn);
-      if (jiebaLoadFailed) return Promise.resolve(null);
       if (!jiebaLoadPromise) {
-        jiebaLoadPromise = import(/* @vite-ignore */ JIEBA_CDN_URL)
+        jiebaLoadFailed = false;
+        const url = jiebaAttempts ? JIEBA_CDN_URL + '?retry=' + jiebaAttempts : JIEBA_CDN_URL;
+        jiebaAttempts++;
+        jiebaLoadPromise = import(/* @vite-ignore */ url)
           .then(async (mod) => {
             await mod.default();  // init，wasm 路徑由 import.meta.url 相對解析（同 CDN 目錄）
             jiebaSegmentFn = (text) => mod.cut(text, true)
               .filter(w => /[\p{L}\p{N}]/u.test(w));
             return jiebaSegmentFn;
           })
-          .catch(() => { jiebaLoadFailed = true; return null; });  // 失敗顯示無法載入提示，不退回二字組
+          .catch(() => { jiebaLoadFailed = true; jiebaLoadPromise = null; return null; });  // 失敗可下次重開分析重試，不永久失敗、不退回二字組
       }
       return jiebaLoadPromise;
     }
@@ -3419,6 +3626,14 @@ ${transcript}
           if (!sc) continue;
           candidates.push({ w, c: docFreq, days, parts: [w], ...sc });
         }
+        if (!candidates.length && docCount >= 20) {
+          for (const [w, s] of stats) {
+            const docFreq = s.docs.size, days = s.days.size;
+            if (docFreq < 2) continue;
+            const sc = scoreOf(w, docFreq, days, s.standalone, s.raw, Number.isFinite(s.firstDay) ? s.lastDay - s.firstDay : 0);
+            if (sc) candidates.push({ w, c: docFreq, days, parts: [w], ...sc });
+          }
+        }
         // 相鄰搭配合併（嚴格）：雙向條件機率 >=0.75、出現 >=3 則且 >=3 天、
         // 片語本身相對特色達標；合併後抑制其組成詞，避免碎片佔格。
         // 條件嚴格是為了不引進「喔等等/是什麼」類通用片語（先前實測教訓）。
@@ -3448,7 +3663,9 @@ ${transcript}
         // 中文配額加門檻：配額內的中文詞需 logOdds 達標，湊不滿寧可少顯示，
         // 不硬湊通用詞；其餘名額只補達標者。
         const QUALITY_LOGODDS = 0.8;
-        const qualified = ranked.filter(cand => cand.logOdds >= QUALITY_LOGODDS);
+        let qualified = ranked.filter(cand => cand.logOdds >= QUALITY_LOGODDS);
+        // 門檻誤殺防護：發言量不低卻全被品質門檻擋下時，退回相對特色最高的前 3 名
+        if (!qualified.length && ranked.length && docCount >= 20) qualified = ranked.slice(0, 3);
         const cjk = qualified.filter(cand => /[\u4e00-\u9fff]/.test(cand.w));
         const other = qualified.filter(cand => !/[\u4e00-\u9fff]/.test(cand.w));
         const chosen = [...cjk.slice(0, 3), ...other.slice(0, 2)];
@@ -3472,11 +3689,12 @@ ${transcript}
     btnOpenRoomStats.addEventListener('click', async () => {
       if (!currentChatKey) return;
       openModal('roomStatsModal');
+      document.getElementById('roomStatsScroll').scrollTop = 0;
       document.getElementById('roomPersonaContainer').innerHTML =
         '<p class="text-xs text-slate-400 p-4">統計計算中…</p>';
       await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
       const msgs = chatMap[currentChatKey] || [];
-      if (!msgs.length) return;
+      if (!msgs.length) { document.getElementById('roomPersonaContainer').innerHTML = '<p class="text-xs text-slate-400 p-4">此對話沒有訊息</p>'; return; }
 
       document.getElementById('roomStatsModalTitle').innerText = chatTitleOf(currentChatKey);
       document.getElementById('roomStatsModalSub').innerText = `${realMsgs(msgs).length.toLocaleString()} 則訊息 · ${formatDate(msgs[0].date).split(' ')[0]} ~ ${formatDate(msgs[msgs.length - 1].date).split(' ')[0]}`;
@@ -3541,12 +3759,23 @@ ${transcript}
         // 1. 分類：細分型別 + 3 大類 + 來源（轉發/自己貼）
         const cls = classifyMessage(m);
         const cat = cls?.category || null;
-        if (cls) {
+        // 媒體以附件數計（一則 10 張照片算 10）；分享/連結以則計
+        const attach = { photo: m.photos?.length || 0, video: m.videos?.length || 0,
+          audio: m.audio_files?.length || 0, gif: m.gifs?.length || 0, sticker: m.sticker ? 1 : 0 };
+        const attachTotal = attach.photo + attach.video + attach.audio + attach.gif + attach.sticker;
+        if (attachTotal) {
+          for (const [t, c] of Object.entries(attach)) if (c) fineCounts[t] = (fineCounts[t] || 0) + c;
+          senderMediaStats[m.sender].media += attachTotal;
+          totalRoomMedia += attachTotal;
+        } else if (cls && cat === 'media') {  // 舊快取佔位 [照片] 等：無附件欄位以 1 計
+          fineCounts[cls.type] = (fineCounts[cls.type] || 0) + 1;
+          senderMediaStats[m.sender].media++; totalRoomMedia++;
+        }
+        if (cls && cat !== 'media') {
           fineCounts[cls.type] = (fineCounts[cls.type] || 0) + 1;
           if (sourceCounts[cls.source] != null) sourceCounts[cls.source]++;
           senderMediaStats[m.sender][cat]++;
           if (cat === 'reels_posts') totalRoomReelsPosts++;
-          else if (cat === 'media') totalRoomMedia++;
           else if (cat === 'links') totalRoomLinks++;
         }
 
@@ -3577,7 +3806,7 @@ ${transcript}
       // 細分數量（只顯示有的）：Reels/貼文/限動/Threads/TikTok...；YouTube 三細分合併成一個 chip，title 顯示細分
       const breakdownOrder = ['ig_reel', 'ig_post', 'ig_story', 'threads_post', 'threads_share',
         'youtube', 'tiktok', 'fb_video', 'ig_profile',
-        'photo', 'video', 'audio', 'gif', 'share_unknown', 'link'];
+        'photo', 'video', 'audio', 'gif', 'sticker', 'share_unknown', 'link'];
       const breakdownBox = document.getElementById('roomShareBreakdown');
       breakdownBox.innerHTML = '';
       for (const type of breakdownOrder) {
@@ -3599,7 +3828,7 @@ ${transcript}
         breakdownBox.appendChild(chip);
       }
       document.getElementById('roomShareSource').innerText =
-        `其中轉發分享 ${sourceCounts.forwarded.toLocaleString()} 則、自己貼的網址 ${sourceCounts.pasted.toLocaleString()} 則`;
+        `短影音/貼文與外部連結共 ${(totalRoomReelsPosts + totalRoomLinks).toLocaleString()} 則：轉發分享 ${sourceCounts.forwarded.toLocaleString()} 則、自己貼的網址 ${sourceCounts.pasted.toLocaleString()} 則`;
 
       const topIcebreaker = Object.entries(icebreakerCounts).sort((a,b) => b[1] - a[1])[0];
       const topStopper = Object.entries(stopperCounts).sort((a,b) => b[1] - a[1])[0];
@@ -3611,12 +3840,14 @@ ${transcript}
       const labels = sortedSenders.map(x => x[0]);
       const data = sortedSenders.map(x => x[1]);
 
+      if (!window.Chart) chartFallback('roomPieChart', '圖表元件載入失敗（CDN）。發言量：' + labels.map((n,i)=>`${n} ${data[i].toLocaleString()} 則`).join('、'));
+      else chartRestore('roomPieChart');
       const ctxPie = document.getElementById('roomPieChart').getContext('2d');
-      if (chartInstances.roomPie) chartInstances.roomPie.destroy();
+      if (chartInstances.roomPie) { chartInstances.roomPie.destroy(); delete chartInstances.roomPie; }
 
       const pieColors = labels.map(name => { const c = getAvatarColor(name); return c.includes('gradient') ? '#0061a4' : c; });
 
-      chartInstances.roomPie = new Chart(ctxPie, {
+      if (window.Chart) chartInstances.roomPie = new Chart(ctxPie, {
         type: 'doughnut',
         data: {
           labels,
@@ -3631,7 +3862,10 @@ ${transcript}
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { position: 'bottom', labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'circle', padding: 14, font: { size: 12 } } },
+            legend: { position: 'bottom', labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'circle', padding: 14, font: { size: 12 },
+                generateLabels: (chart) => { const total = data.reduce((a,b)=>a+b,0) || 1;
+                  return labels.map((name, i) => ({ text: `${name} ${((data[i]/total)*100).toFixed(1)}%`,
+                    fillStyle: pieColors[i], strokeStyle: pieColors[i], pointStyle: 'circle', index: i })); } } },
             tooltip: {
               callbacks: {
                 label: (ctx) => {
@@ -3674,10 +3908,12 @@ ${transcript}
         });
       }
 
+      if (!window.Chart) chartFallback('roomTimeChart', '圖表元件載入失敗（CDN）。24 小時分佈：' + hours.map((c,i)=>`${i}點 ${c}`).join('、'));
+      else chartRestore('roomTimeChart');
       const ctxTime = document.getElementById('roomTimeChart').getContext('2d');
-      if (chartInstances.roomTime) chartInstances.roomTime.destroy();
+      if (chartInstances.roomTime) { chartInstances.roomTime.destroy(); delete chartInstances.roomTime; }
 
-      chartInstances.roomTime = new Chart(ctxTime, {
+      if (window.Chart) chartInstances.roomTime = new Chart(ctxTime, {
         type: 'bar',
         data: {
           labels: Array.from({length: 24}, (_, i) => `${i}點`),
@@ -3743,12 +3979,12 @@ ${transcript}
       };
 
       const weekdayCol = document.createElement('div');
-      weekdayCol.className = 'heatmap-col flex flex-col gap-1 shrink-0';
+      weekdayCol.className = 'heatmap-col heatmap-weekday-col flex flex-col gap-1 shrink-0';
       weekdayCol.setAttribute('aria-hidden', 'true');
       ['日','一','二','三','四','五','六'].forEach((label, i) => {
         const el = document.createElement('div');
-        el.style.cssText = 'height:13px;line-height:13px;font-size:9px;font-weight:700;color:var(--m3-on-surface-variant);width:14px;text-align:center';
-        el.innerText = (i % 2 === 1) ? label : '';
+        el.style.cssText = 'height:11px;line-height:11px;font-size:9px;font-weight:700;color:var(--m3-on-surface-variant);width:14px;text-align:center';
+        el.innerText = label;
         weekdayCol.appendChild(el);
       });
       container.appendChild(weekdayCol);
@@ -3838,12 +4074,12 @@ ${transcript}
           <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
             <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-100">
               <span class="text-[10px] font-bold text-slate-400">表情</span>
-              <span class="text-xs tracking-wider">${topEmojis.length ? topEmojis.map(x => x[0]).join(' ') : '<span class="text-[10px] text-slate-400">-</span>'}</span>
+              <span class="text-xs tracking-wider">${topEmojis.length ? topEmojis.map(x => x[0]).join(' ') : '<span class="text-[10px] text-slate-400">尚無</span>'}</span>
             </div>
 
             <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-100">
               <span class="text-[10px] font-bold text-slate-400">常用詞</span>
-              <span class="text-xs font-semibold text-slate-700">${wordsState === 'loading' ? '<span class="text-[10px] text-slate-400">中文斷詞載入中…</span>' : wordsState === 'failed' ? '<span class="text-[10px] text-slate-400">無法載入中文斷詞</span>' : topWords.length ? topWords.map(x => `#${escapeHtml(x[0])}`).join(' ') : '<span class="text-[10px] text-slate-400">-</span>'}</span>
+              <span class="text-xs font-semibold text-slate-700">${wordsState === 'loading' ? '<span class="text-[10px] text-slate-400">中文斷詞載入中…</span>' : wordsState === 'failed' ? '<span class="text-[10px] text-slate-400">無法載入中文斷詞</span>' : topWords.length ? topWords.map(x => escapeHtml(x[0])).join('、') : '<span class="text-[10px] text-slate-400">素材不足</span>'}</span>
             </div>
           </div>
         `;
@@ -3953,6 +4189,13 @@ ${transcript}
       btnUnifiedSend.disabled = true;
 
       if (currentMode === 'history') {
+        if (!localStorage.getItem('GEMINI_API_KEY')) {
+          unifiedInput.value = text; btnUnifiedSend.disabled = false;
+          renderAiKeyPrompt();
+          document.getElementById('aiKeyInput')?.focus();
+          unifiedScrollBox.scrollTop = unifiedScrollBox.scrollHeight;
+          return;
+        }
         await handleHistoryAiAnalysis(text);
       } else if (!localStorage.getItem('GEMINI_API_KEY')) {
         unifiedInput.value = text;
@@ -3974,8 +4217,10 @@ ${transcript}
     function renderHistoryQaCard(question, answer, container) {
       const userQ = { sender: myIdentity || '我', content: question, timestamp_ms: Date.now() };
       renderMessageCluster([userQ], container, 'bottom');
+      if (container.lastElementChild) container.lastElementChild.dataset.qa = '1';
 
       const analysisCard = document.createElement('div');
+      analysisCard.dataset.qa = '1';
       analysisCard.className = 'flex gap-2 items-start w-full mb-2';
       analysisCard.innerHTML = `
         <div class="w-7 shrink-0 flex items-center justify-center">${createAvatarEl('Meta AI', 28).outerHTML}</div>
@@ -4044,18 +4289,10 @@ ${sampleLogs}
         const key = localStorage.getItem('GEMINI_API_KEY');
         if (!key) { loadingBubble.remove(); renderAiKeyPrompt(); return; }
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${FIXED_MODEL}:generateContent`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: analysisPrompt }] }],
-            generationConfig: { temperature: 0.7 }
-          })
+        const json = await geminiFetch(key, {
+          contents: [{ role: "user", parts: [{ text: analysisPrompt }] }],
+          generationConfig: { temperature: 0.7 }
         });
-
-        if (!res.ok) throw new Error(`分析失敗（HTTP ${res.status}），請確認 API Key 與額度`);
-        const json = await res.json();
         const replyText = json.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
         if (!replyText) throw new Error('AI 沒有回傳內容，請再試一次');
 
@@ -4217,8 +4454,6 @@ ${sampleLogs}
       const key = localStorage.getItem('GEMINI_API_KEY');
       if (!key) throw new Error("尚未設定 Gemini API Key");
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${FIXED_MODEL}:generateContent`;
-
       const recentHistory = (await dbGet("ai_history", chatKey)) || [];
       const recentDialog = recentHistory.slice(-10).map(m => `[${m.sender}]: ${m.content}`).join('\n');
 
@@ -4245,19 +4480,11 @@ ${recentDialog || '（這是新對話的第一句）'}
         `.trim();
       }
 
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: `${systemPromptByChat.get(chatKey) || systemPromptBase}\n\n【環境真實時間】：\n${getCurrentTimeContext()}` }] },
-          contents: [{ role: "user", parts: [{ text: dynamicPrompt }] }],
-          generationConfig: { temperature: 0.9, response_mime_type: "application/json" }
-        }),
-        signal
-      });
-
-      if (!res.ok) throw new Error(`Gemini 請求失敗（HTTP ${res.status}）`);
-      const json = await res.json();
+      const json = await geminiFetch(key, {
+        system_instruction: { parts: [{ text: `${systemPromptByChat.get(chatKey) || systemPromptBase}\n\n【環境真實時間】：\n${getCurrentTimeContext()}` }] },
+        contents: [{ role: "user", parts: [{ text: dynamicPrompt }] }],
+        generationConfig: { temperature: 0.9, response_mime_type: "application/json" }
+      }, signal);
       const rawText = json.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
       if (!rawText) throw new Error('AI 沒有回傳內容');
       const plan = JSON.parse(rawText);
@@ -4353,14 +4580,14 @@ ${recentDialog || '（這是新對話的第一句）'}
             // object-contain 完整顯示、不裁切；多圖時格狀小圖，單圖放大上限
             el.className = multi
               ? 'rounded-lg w-full h-36 object-contain bg-black/5 cursor-pointer'
-              : 'rounded-xl max-w-full max-h-[360px] w-auto h-auto object-contain cursor-pointer';
+              : 'rounded-xl max-w-[280px] max-h-[300px] w-auto h-auto object-contain cursor-pointer border border-black/10';
             el.addEventListener('click', () => window.open(url, '_blank'));
             el.addEventListener('error', showPlaceholder);  // CDN 失效等情況退回佔位
             el.src = url;
           } else if (kind === 'video') {
             el = document.createElement('video');
             el.controls = true; el.preload = 'metadata';
-            el.className = 'rounded-xl max-w-full max-h-72 w-auto object-contain';
+            el.className = 'rounded-xl max-w-[320px] w-full max-h-72 object-contain bg-black';
             el.addEventListener('error', showPlaceholder);
             el.src = url;
           } else {
@@ -4412,7 +4639,13 @@ ${recentDialog || '（這是新對話的第一句）'}
         ? extractUrls(msg.content).filter(u => classifyUrl(u) === 'gif') : [];
       let displayContent = msg.content || '';
       for (const u of contentGifUrls) displayContent = displayContent.split(u).join('').trim();
-      if (displayContent && !(hasStructured && isSystemText) && !isBareShareLink) addText(displayContent);
+      if (msg.share?.link) displayContent = displayContent.split(msg.share.link).join('').trim();
+      if (isSystemText && !hasStructured) {
+        const pill = document.createElement('div');
+        pill.className = 'text-center text-[11px] opacity-60 py-0.5';
+        pill.innerText = '📎 ' + displayContent;
+        frag.appendChild(pill);
+      } else if (displayContent && !(hasStructured && isSystemText) && !isBareShareLink) addText(displayContent);
       contentGifUrls.forEach(u => {
         const w = makeMediaEl(u, 'img', '[GIF]', false);
         w.className = 'my-0.5';
@@ -4423,7 +4656,10 @@ ${recentDialog || '（這是新對話的第一句）'}
       addMediaGroup(msg.videos, 'video', '[影片]');
       addMediaGroup(msg.audio_files, 'audio', '[語音]');
       addMediaGroup(msg.gifs, 'img', '[GIF]');
-      if (msg.sticker) addPlaceholder('[貼圖]');
+      if (typeof msg.sticker === 'string' && msg.sticker) {
+        const w = makeMediaEl(msg.sticker, 'img', '🏷️ 貼圖', false);
+        w.className = 'my-0.5'; frag.appendChild(w);
+      } else if (msg.sticker) addPlaceholder('🏷️ 貼圖');
 
       if (msg.share && classifyMessage(msg)?.type === 'gif') {
         // IG 內建 GIF：share.link 本身就是 GIF 檔，直接以 img 顯示，
@@ -4455,7 +4691,7 @@ ${recentDialog || '（這是新對話的第一句）'}
           head.appendChild(owner);
         }
         card.appendChild(head);
-        if (msg.share.share_text) {
+        if (msg.share.share_text && msg.share.share_text !== msg.share.link) {
           const t = document.createElement('div');
           t.className = 'mt-0.5';
           t.innerText = msg.share.share_text;
@@ -4466,14 +4702,16 @@ ${recentDialog || '（這是新對話的第一句）'}
           a.href = msg.share.link;
           a.target = '_blank';
           a.rel = 'noopener noreferrer';
-          a.className = 'underline break-all opacity-80 hover:opacity-100 block mt-0.5';
-          a.innerText = msg.share.link;
+          a.className = 'underline opacity-80 hover:opacity-100 block mt-0.5 font-semibold';
+          let host = ''; try { host = new URL(msg.share.link).hostname.replace(/^www\./, ''); } catch {}
+          a.innerText = host ? `開啟連結 · ${host} ↗` : '開啟連結 ↗';
+          a.title = msg.share.link;
           card.appendChild(a);
         }
         frag.appendChild(card);
       }
 
-      if (!frag.childNodes.length) addPlaceholder('[媒體/互動]');
+      if (!frag.childNodes.length && !msg.reactions?.length) addPlaceholder('（互動訊息）');
 
       if (msg.reactions?.length) {
         const row = document.createElement('div');
@@ -4481,7 +4719,8 @@ ${recentDialog || '（這是新對話的第一句）'}
         msg.reactions.forEach(r => {
           const chip = document.createElement('span');
           chip.className = `m3-reaction-chip ${isMe ? 'bg-white/25' : 'm3-reaction-chip-other'}`;
-          chip.innerText = r.actor ? `${r.reaction} ${r.actor}` : r.reaction;
+          const emo = r.reaction === '❤' ? '❤️' : r.reaction;
+          chip.innerText = r.actor ? `${emo} ${r.actor}` : emo;
           row.appendChild(chip);
         });
         frag.appendChild(row);
@@ -4494,7 +4733,8 @@ ${recentDialog || '（這是新對話的第一句）'}
       const pendingSep = renderDaySeparator(group, container, appendMode);
       if (group[0].system) {
         const line = document.createElement('div');
-        line.className = 'm3-system-line';
+        line.className = 'm3-system-line msg-cluster';
+        line.dataset.msgCount = group.length;
         line.innerText = systemMessageLabel(group[0]);
         if (appendMode === 'top') {
           container.insertBefore(line, container.firstChild);
@@ -4507,7 +4747,8 @@ ${recentDialog || '（這是新對話的第一句）'}
       const isMetaAI = (first.sender === 'Meta AI');
 
       const wrapper = document.createElement('div');
-      wrapper.className = `flex gap-2 items-end w-full mb-1 ${isMe ? 'justify-end' : 'justify-start'}`;
+      wrapper.className = `msg-cluster flex gap-2 items-end w-full mb-1 ${isMe ? 'justify-end' : 'justify-start'}`;
+      wrapper.dataset.msgCount = group.length;
 
       const avatarBox = document.createElement('div');
       avatarBox.className = 'w-7 shrink-0 flex items-end justify-center';
@@ -4516,9 +4757,10 @@ ${recentDialog || '（這是新對話的第一句）'}
       const stack = document.createElement('div');
       stack.className = `flex flex-col space-y-[2px] max-w-[75%] sm:max-w-[65%] ${isMe ? 'items-end' : 'items-start'}`;
 
-      if (!isMe) {
+      const isDMRoom = (chatMeta[currentChatKey]?.participants || []).length <= 2;
+      if (!isMe && !isDMRoom) {
         const nameLabel = document.createElement('span');
-        nameLabel.className = 'm3-msg-name text-slate-400 font-bold ml-2 mb-0.5';
+        nameLabel.className = 'm3-msg-name text-slate-400 font-bold ml-1 mb-0.5';
         nameLabel.innerHTML = isMetaAI ? `<span class="text-indigo-600 font-black">✦ Meta AI</span>` : escapeHtml(first.sender);
         stack.appendChild(nameLabel);
       }
@@ -4587,7 +4829,9 @@ ${recentDialog || '（這是新對話的第一句）'}
     }
     function renderDaySeparator(group, container, appendMode) {
       if (!group._dayStart) return;
-      if (container.querySelector(`[data-day-sep="${group._dayStart}"]`)) return;
+      if (!container._daySeps) container._daySeps = new Map();
+      const existing = container._daySeps.get(group._dayStart);
+      if (existing) existing.remove();  // 分批載入同日時把分隔線移到正確位置，不停在當天中間
       const d = group[0].date || new Date(group[0].timestamp_ms);
       const today = new Date(); const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
       const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -4595,6 +4839,7 @@ ${recentDialog || '（這是新對話的第一句）'}
         : `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
       const sep = document.createElement('div');
       sep.dataset.daySep = group._dayStart;
+      container._daySeps.set(group._dayStart, sep);
       sep.className = 'w-full flex justify-center py-2';
       sep.innerHTML = `<span class="text-[10px] font-bold px-3 py-1 rounded-full" style="background:var(--m3-surface-container);color:var(--m3-on-surface-variant)">${label}</span>`;
       if (appendMode === 'top') return sep;  // 由呼叫端在 cluster 插入後放到它前面
