@@ -511,21 +511,25 @@
       background: rgba(25,28,32,.72); }
     #wrappedOverlay.hidden { display: none; }
     #wrappedCard { position: relative; width: min(100vw, 480px); height: min(100dvh, 880px); overflow: hidden;
-      border-radius: 0; transition: background .65s ease, color .65s ease; --wrapped-accent: var(--m3-primary); user-select: none; -webkit-user-select: none;
+      border-radius: 0; transition: background .65s ease, color .65s ease; --wrapped-accent: var(--m3-primary); user-select: none; -webkit-user-select: none; container-type: inline-size;
       touch-action: pan-y; }
     @media (min-width: 640px) { #wrappedCard { border-radius: var(--m3-shape-xl); height: min(92dvh, 880px); } }
-    #wrappedProgress { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 14px; right: 14px;
-      display: flex; gap: 5px; z-index: 5; }
-    #wrappedProgress span { flex: 1; height: 4px; border-radius: 999px; background: currentColor; opacity: .25; }
-    #wrappedProgress span.done { opacity: .95; }
-    #wrappedTopBar { position: absolute; top: max(24px, calc(env(safe-area-inset-top) + 14px)); left: 14px; right: 14px;
+    #wrappedProgress { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 2px); left: 16px; right: 16px;
+      display: flex; gap: 5px; z-index: 7; pointer-events: none; }
+    #wrappedProgress span { flex: 1 1 0; min-width: 18px; height: 6px; border-radius: 999px; background: currentColor; opacity: .38;
+      box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent), 0 1px 5px rgba(0,0,0,.28); }
+    #wrappedProgress span.done { opacity: 1; }
+    #wrappedProgress span.current { background: var(--wrapped-accent); opacity: 1; }
+    #wrappedTopBar { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 16px); left: 14px; right: 14px;
       display: flex; align-items: center; justify-content: space-between; z-index: 6; gap: 8px; }
     #wrappedYearSelect { border: none; border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 14px;
       background: rgba(255,255,255,.55); color: inherit; cursor: pointer; min-height: 40px; }
     #wrappedClose { width: 44px; height: 44px; border-radius: 999px; border: none; cursor: pointer;
       background: rgba(255,255,255,.55); color: inherit; font-size: 18px; font-weight: 800; }
-    #wrappedBody { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center;
-      padding: 84px 30px 96px; overflow-y: auto; }
+    #wrappedBody { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column;
+      padding: calc(max(12px, env(safe-area-inset-top)) + 84px) 30px calc(max(14px, env(safe-area-inset-bottom)) + 76px);
+      overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    #wrappedBody::-webkit-scrollbar { display: none; }
     /* 裝飾層：流動漸層＋等高線漣漪＋傾斜形狀＋大 emoji 浮水印＋顆粒質感 */
     #wrappedDecor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
     .wrapped-gradient { position: absolute; inset: -35%;
@@ -543,7 +547,7 @@
     .wrapped-rings.r2 { width: 420px; height: 420px; right: auto; top: auto; left: -210px; bottom: -190px; opacity: .11;
       animation-duration: 12s; animation-direction: alternate-reverse; }
     @keyframes wrappedRipple { from { transform: scale(.94) rotate(0deg); } to { transform: scale(1.07) rotate(7deg); } }
-    .wrapped-shape { position: absolute; border: 3px solid currentColor; opacity: .20; }
+    .wrapped-shape { position: absolute; border: 3px solid currentColor; opacity: .13; }
     .wrapped-shape.s1 { width: 118px; height: 118px; border-radius: 32px; left: -42px; top: 17%;
       animation: wrappedFloat 8s ease-in-out infinite alternate; }
     .wrapped-shape.s2 { width: 74px; height: 74px; border-radius: 50%; right: 9%; bottom: 15%;
@@ -553,15 +557,15 @@
     @keyframes wrappedFloat {
       from { transform: translateY(-9px) rotate(-13deg); }
       to { transform: translateY(13px) rotate(9deg); } }
-    #wrappedWatermark { position: absolute; right: -18px; bottom: 54px; font-size: 190px; line-height: 1;
-      opacity: .10; transform: rotate(-13deg); animation: wrappedFloat 12s ease-in-out infinite alternate; }
+    #wrappedWatermark { position: absolute; right: -34px; bottom: 76px; font-size: 118px; line-height: 1;
+      opacity: .055; transform: rotate(-13deg); animation: wrappedFloat 12s ease-in-out infinite alternate; }
     .wrapped-grain { position: absolute; inset: 0; opacity: .055; mix-blend-mode: overlay;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); }
     #wrappedConfetti { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
     .wrapped-kicker { font-size: 15px; font-weight: 800; letter-spacing: .14em; opacity: .75; margin-bottom: 14px; }
-    .wrapped-big { font-size: clamp(56px, 17vw, 92px); font-weight: 900; line-height: 1.02; letter-spacing: -.03em;
+    .wrapped-big { font-size: clamp(52px, 18cqw, 84px); font-weight: 900; line-height: 1.02; letter-spacing: -.03em;
       overflow-wrap: anywhere; }
-    .wrapped-mid { font-size: clamp(30px, 9vw, 44px); font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+    .wrapped-mid { font-size: clamp(28px, 9cqw, 40px); font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
     .wrapped-sub { font-size: 17px; font-weight: 600; line-height: 1.55; margin-top: 16px; opacity: .85; }
     .wrapped-list { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
     .wrapped-row { display: flex; align-items: baseline; gap: 12px; font-size: 19px; font-weight: 700; }
@@ -582,13 +586,14 @@
     .wrapped-summary > div:first-child { margin-top: 0; }
     #wrappedNav { position: absolute; left: 14px; right: 14px; bottom: max(16px, env(safe-area-inset-bottom));
       display: flex; justify-content: space-between; align-items: center; z-index: 6; gap: 10px; }
-    #wrappedNav button { border: none; border-radius: 999px; padding: 12px 22px; font-weight: 800; font-size: 15px;
-      cursor: pointer; background: rgba(255,255,255,.55); color: inherit; min-height: 48px; }
+    #wrappedNav button { border: none; border-radius: 999px; padding: 10px 18px; font-weight: 800; font-size: 15px;
+      cursor: pointer; background: rgba(255,255,255,.42); color: inherit; min-height: 44px;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
     #wrappedNav button:disabled { opacity: .35; cursor: default; }
     #wrappedDownload { background: var(--m3-primary) !important; color: var(--m3-on-primary) !important; }
     #wrappedDownloadVideo { background: var(--m3-tertiary) !important; color: #ffffff !important; }
     @media (max-width: 480px) { #wrappedNav button { padding: 12px 13px; font-size: 14px; } }
-    .wrapped-anim { animation: wrappedIn .55s cubic-bezier(.2,.9,.25,1) both; }
+    .wrapped-anim { margin: auto 0; width: 100%; flex: none; animation: wrappedIn .55s cubic-bezier(.2,.9,.25,1) both; }
     .wrapped-anim.from-next { animation-name: wrappedInNext; }
     .wrapped-anim.from-prev { animation-name: wrappedInPrev; }
     @keyframes wrappedIn { from { opacity: 0; transform: translateY(26px) scale(.985); } to { opacity: 1; transform: none; } }
@@ -623,6 +628,30 @@
       .wrapped-list .wrapped-row, .wrapped-summary > div,
       .wrapped-gradient, .wrapped-rings, .wrapped-shape, #wrappedWatermark { animation: none !important; }
       #wrappedCard { transition: none; }
+    }
+    @media (max-height: 680px) {
+      #wrappedBody { padding-top: calc(max(10px, env(safe-area-inset-top)) + 78px);
+        padding-bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px); }
+      .wrapped-kicker { margin-bottom: 8px; }
+      .wrapped-big { font-size: clamp(44px, 14cqw, 64px); }
+      .wrapped-mid { font-size: clamp(24px, 7.5cqw, 34px); }
+      .wrapped-sub { font-size: 15px; margin-top: 10px; }
+      .wrapped-list { margin-top: 14px; gap: 7px; }
+      .wrapped-row { font-size: 17px; }
+      .wrapped-row.first { font-size: 19px; }
+      .wrapped-row .rank { font-size: 21px; }
+      .wrapped-topbar { height: 8px; margin-bottom: 2px; }
+      .wrapped-share-row { margin-top: 10px; }
+      .wrapped-summary { margin-top: 12px; line-height: 1.5; }
+      .wrapped-summary > div { margin-top: 6px; }
+      #wrappedNav button { min-height: 40px; padding: 8px 15px; }
+      #wrappedWatermark { font-size: 92px; bottom: 64px; }
+    }
+    @media (max-width: 480px) {
+      #wrappedBody { padding-left: 22px; padding-right: 22px; }
+      .wrapped-row { gap: 9px; font-size: 17px; }
+      .wrapped-row .rank { min-width: 30px; }
+      .wrapped-topbar { margin-left: 39px; }
     }
     #btnWrappedAll { width: 100%; text-align: left; border: none; cursor: pointer; border-radius: var(--m3-shape-xl);
       padding: 20px 22px; background: var(--m3-tertiary-container); color: var(--m3-on-tertiary-container);
@@ -1178,7 +1207,7 @@
 
   <script>
     // 版本字串：每次改版更新，讓使用者能在設定裡確認是不是最新版
-    const APP_VERSION = 'v2026.12.26-11';
+    const APP_VERSION = 'v2026.12.26-12';
     document.getElementById('appVersion').innerText = APP_VERSION;
     // 強制更新：只清 Cache Storage + 繞過 HTTP 快取重新載入，不動 IndexedDB 對話/圖片資料
     document.getElementById('btnForceUpdate').addEventListener('click', async () => {
@@ -5241,12 +5270,11 @@ ${recentDialog || '（這是新對話的第一句）'}
       if (s.top.length) cards.push({ kind: 'top', watermark: '👑',
         bars: s.top.map(t => ({ label: t.name, value: `${t.count.toLocaleString()} 則`, pct: t.count / s.top[0].count * 100 })), html: `
         <div class="wrapped-kicker">${s.scopeKey ? '發言 Top 5' : '聊天對象 Top 5'}</div>
-        <div class="wrapped-mid">👑 ${escapeHtml(s.top[0].name)}</div>
         <div class="wrapped-list">${s.top.map((t, i) => `
           <div class="wrapped-row${i === 0 ? ' first' : ''}" style="animation-delay:${(0.30 + i * 0.15).toFixed(2)}s"><span class="rank">${i === 0 ? '👑' : i + 1}</span>
           <span class="name">${escapeHtml(t.name)}</span>
           <span class="val">${t.count.toLocaleString()} 則</span></div>
-          <div class="wrapped-bar wrapped-topbar" style="width:calc(${(t.count / s.top[0].count * 100).toFixed(1)}% - 46px);animation-delay:${(0.34 + i * 0.15).toFixed(2)}s"></div>`).join('')}
+          <div class="wrapped-bar wrapped-topbar" style="width:calc((100% - 46px) * ${(t.count / s.top[0].count).toFixed(4)});animation-delay:${(0.34 + i * 0.15).toFixed(2)}s"></div>`).join('')}
         </div>` });
       if (s.shareTotal) {
         const topShares = s.shareTypes.slice(0, 5);
@@ -5284,7 +5312,7 @@ ${recentDialog || '（這是新對話的第一句）'}
           <div class="wrapped-row${i === 0 ? ' first' : ''}" style="animation-delay:${(0.30 + i * 0.15).toFixed(2)}s"><span class="rank">${i === 0 ? '⭐' : i + 1}</span>
           <span class="name">${escapeHtml(t.emoji)}</span>
           <span class="val">${t.units.toLocaleString()} 次</span></div>
-          <div class="wrapped-bar wrapped-topbar" style="width:calc(${(t.units / Math.max(1, s.emojiTop[0].units) * 100).toFixed(1)}% - 46px);animation-delay:${(0.34 + i * 0.15).toFixed(2)}s"></div>`).join('')}
+          <div class="wrapped-bar wrapped-topbar" style="width:calc((100% - 46px) * ${(t.units / Math.max(1, s.emojiTop[0].units)).toFixed(4)});animation-delay:${(0.34 + i * 0.15).toFixed(2)}s"></div>`).join('')}
         </div>` : ''}` });
       const lines = [
         `訊息 ${s.total.toLocaleString()} 則 · ${s.chars.toLocaleString()} 字`,
@@ -5348,7 +5376,7 @@ ${recentDialog || '（這是新對話的第一句）'}
       card.style.setProperty('--wrapped-accent', accent);
       document.getElementById('wrappedWatermark').textContent = st.cards[st.idx].watermark || '✨';
       document.getElementById('wrappedProgress').innerHTML =
-        st.cards.map((_, i) => `<span class="${i <= st.idx ? 'done' : ''}"></span>`).join('');
+        st.cards.map((_, i) => `<span class="${i < st.idx ? 'done' : i === st.idx ? 'done current' : ''}"></span>`).join('');
       const body = document.getElementById('wrappedBody');
       body.innerHTML = `<div class="wrapped-anim ${st.dir > 0 ? 'from-next' : st.dir < 0 ? 'from-prev' : ''}">${st.cards[st.idx].html}</div>`;
       if (st.cards[st.idx].confetti) launchWrappedConfetti();
@@ -5601,10 +5629,10 @@ ${recentDialog || '（這是新對話的第一句）'}
         ctx.beginPath(); ctx.arc(0, 0, 44, 0, 7); ctx.stroke();
         ctx.restore();
         // 大 emoji 浮水印漂移
-        ctx.globalAlpha = .10;
-        ctx.font = '230px sans-serif'; ctx.textBaseline = 'top';
+        ctx.globalAlpha = .055;
+        ctx.font = '160px sans-serif'; ctx.textBaseline = 'top';
         ctx.save();
-        ctx.translate(448 + Math.sin(tSec * .45) * 14, 920 + Math.cos(tSec * .4) * 12);
+        ctx.translate(540 + Math.sin(tSec * .45) * 10, 1010 + Math.cos(tSec * .4) * 9);
         ctx.rotate(-.2);
         ctx.fillText(card.watermark, 0, 0);
         ctx.restore();
@@ -5617,17 +5645,24 @@ ${recentDialog || '（這是新對話的第一句）'}
           ctx.fillRect(x, y, 2, 2);
         }
         ctx.globalAlpha = 1;
-        // 進度條（限動式，含當前卡進度）
-        const segW = (720 - 56 - (cards.length - 1) * 6) / cards.length;
+        // 進度條（限動式，含當前卡進度；卡片少時也清楚可見）
+        const segGap = 8;
+        const segW = Math.max(28, (720 - 56 - (cards.length - 1) * segGap) / cards.length);
         cards.forEach((_, i) => {
-          ctx.globalAlpha = .25; ctx.fillStyle = fg;
-          ctx.beginPath(); ctx.roundRect(28 + i * (segW + 6), 34, segW, 6, 3); ctx.fill();
+          const segX = 28 + i * (segW + segGap);
+          ctx.globalAlpha = .38; ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.roundRect(segX, 30, segW, 10, 5); ctx.fill();
+          ctx.globalAlpha = .55; ctx.strokeStyle = fg; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(segX, 30, segW, 10, 5); ctx.stroke();
           const fill = i < idx ? 1 : i === idx ? p : 0;
-          if (fill > 0) { ctx.globalAlpha = .95; ctx.beginPath(); ctx.roundRect(28 + i * (segW + 6), 34, segW * fill, 6, 3); ctx.fill(); }
+          if (fill > 0) {
+            ctx.globalAlpha = 1; ctx.fillStyle = i === idx ? accent : fg;
+            ctx.beginPath(); ctx.roundRect(segX, 30, Math.max(10, segW * fill), 10, 5); ctx.fill();
+          }
         });
         ctx.globalAlpha = 1; ctx.fillStyle = fg; ctx.textBaseline = 'top';
         // 文字區塊：有 bars 的卡只保留標頭行，排行改畫生長條
-        const keepLines = card.bars ? (card.kind === 'top' ? 2 : 3) : card.lines.length;
+        const keepLines = card.bars ? (card.kind === 'top' ? 1 : 3) : card.lines.length;
         const lines = card.lines.slice(0, keepLines);
         const blocks = [];
         lines.forEach((line, li) => {
