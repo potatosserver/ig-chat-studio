@@ -10745,6 +10745,70 @@ ${recentDialog || '（這是新對話的第一句）'}
         .forEach(el => { const t = el.textContent.replace(/\s+/g, ' ').trim(); if (t) lines.push(t); });
       return lines.length ? lines : [tmp.textContent.replace(/\s+/g, ' ').trim()];
     }
+
+    // MediaRecorder 產生的 webm 沒有 Duration，相簿/IG 會顯示 0:00；手動補 EBML Duration
+    async function fixWebmDuration(blob, durationMs) {
+      try {
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        const readVint = (pos, forSize) => {
+          let mask = 0x80, len = 1;
+          while (len <= 8 && !(buf[pos] & mask)) { mask >>= 1; len++; }
+          if (len > 8) return null;
+          let val = forSize ? (buf[pos] & (mask - 1)) : buf[pos];
+          for (let i = 1; i < len; i++) val = val * 256 + buf[pos + i];
+          return { val, len };
+        };
+        let pos = 0;
+        const scan = (end, depth) => {
+          while (pos < end) {
+            const id = readVint(pos, false); if (!id) return false;
+            const size = readVint(pos + id.len, true); if (!size) return false;
+            const dataStart = pos + id.len + size.len;
+            const unknown = size.val === Math.pow(2, 7 * size.len) - 1;
+            const dataEnd = unknown ? end : dataStart + size.val;
+            if (id.val === 0x4489) { // Duration float
+              const view = new DataView(buf.buffer, buf.byteOffset + dataStart, size.val);
+              if (size.val === 8) view.setFloat64(0, durationMs);
+              else if (size.val === 4) view.setFloat32(0, durationMs);
+              return true;
+            }
+            if ([0x1A45DFA3, 0x18538067, 0x1549A966].includes(id.val) && depth < 4) {
+              pos = dataStart;
+              if (scan(Math.min(dataEnd, end), depth + 1)) return true;
+            }
+            pos = dataEnd;
+            if (id.val === 0x1F43B675) return false; // Cluster 之後不用找
+          }
+          return false;
+        };
+        if (scan(buf.length, 0)) return new Blob([buf], { type: blob.type });
+        // 沒有 Duration 元素：在 Info(1549A966) 內容開頭插入 Duration(4489, float64)
+        const infoId = [0x15, 0x49, 0xA9, 0x66];
+        for (let i = 0; i + 4 < buf.length && i < 4096; i++) {
+          if (infoId.every((b, j) => buf[i + j] === b)) {
+            const size = readVint(i + 4, true); if (!size) break;
+            const dataStart = i + 4 + size.len;
+            const dur = new Uint8Array(11);
+            dur[0] = 0x44; dur[1] = 0x89; dur[2] = 0x88;
+            new DataView(dur.buffer).setFloat64(3, durationMs);
+            const out = new Uint8Array(buf.length + 11);
+            out.set(buf.subarray(0, dataStart), 0);
+            out.set(dur, dataStart);
+            out.set(buf.subarray(dataStart), dataStart + 11);
+            // Info size +11（同長度 vint 內調整；溢位則放棄）
+            const newSize = size.val + 11;
+            if (newSize < Math.pow(2, 7 * size.len) - 1) {
+              let v = newSize;
+              for (let k = size.len - 1; k >= 0; k--) { out[i + 4 + k] = v % 256; v = Math.floor(v / 256); }
+              out[i + 4] |= (0x80 >> (size.len - 1));
+              return new Blob([out], { type: blob.type });
+            }
+            break;
+          }
+        }
+      } catch (e) { console.warn('webm duration fix failed', e); }
+      return blob;
+    }
     let wrappedRecording = null; // { recorder, cancelled }
     function cancelWrappedRecording() {
       if (wrappedRecording) {
@@ -11001,7 +11065,8 @@ ${recentDialog || '（這是新對話的第一句）'}
       wrappedRecording = null;
       btn.textContent = '下載影片';
       if (rec.cancelled) { showSnackbar('已取消錄製影片'); return; }
-      const blob = new Blob(chunks, { type: mime.split(';')[0] });
+      let blob = new Blob(chunks, { type: mime.split(';')[0] });
+      if (ext === 'webm') blob = await fixWebmDuration(blob, totalMs);
       if (!blob.size) { showSnackbar('影片產生失敗，可以改下載 PNG', true); return; }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
