@@ -10761,14 +10761,15 @@ ${recentDialog || '（這是新對話的第一句）'}
       if (!st || !st.stats) return;
       if (wrappedRecording) { cancelWrappedRecording(); return; } // 錄製中再按 = 取消
       const btn = document.getElementById('wrappedDownloadVideo');
+      btn.textContent = '準備錄製…';
       const cv = document.createElement('canvas');
       cv.width = 720; cv.height = 1280;
       if (!cv.captureStream || typeof MediaRecorder === 'undefined') {
-        showSnackbar('這個瀏覽器不支援錄製影片，可以改下載 PNG', true); return;
+        btn.textContent = '下載影片'; showSnackbar('這個瀏覽器不支援錄製影片，可以改下載 PNG', true); return;
       }
       const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
         .find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } });
-      if (!mime) { showSnackbar('這個瀏覽器不支援錄製影片，可以改下載 PNG', true); return; }
+      if (!mime) { btn.textContent = '下載影片'; showSnackbar('這個瀏覽器不支援錄製影片，可以改下載 PNG', true); return; }
       const ext = mime.includes('mp4') ? 'mp4' : 'webm';
       const ctx = cv.getContext('2d');
       const cards = st.cards.map((c, i) => ({ lines: wrappedCardTextLines(c), summary: !!c.summary, kind: c.kind || '', bars: c.bars || null, confetti: !!c.confetti, watermark: c.watermark || '✨', theme: WRAPPED_THEME_HEX[i % WRAPPED_THEME_HEX.length] }));
@@ -10879,7 +10880,7 @@ ${recentDialog || '（這是新對話的第一句）'}
           while (rows.length > 3 && sz > 34) { sz -= 8; ctx.font = `${weight} ${sz}px "Noto Sans TC", sans-serif`; rows = wrap(line, 600); }
           blocks.push({ rows, size: sz, weight, gap: li === 0 ? 26 : 34, big: li === 1 && !card.summary });
         });
-        const barH = card.bars ? card.bars.length * 78 + 10 : 0;
+        const barH = card.bars ? (card.kind === 'months' ? 430 : card.bars.length * 78 + 10) : 0;
         let totalH = blocks.reduce((a, b) => a + b.rows.length * b.size * 1.3 + b.gap, 0) + barH;
         if (totalH > 1020) {  // 指標卡/長總結：整體縮字避免影片裁切
           const scale = Math.max(0.55, 1020 / totalH);
@@ -10905,8 +10906,23 @@ ${recentDialog || '（這是新對話的第一句）'}
           y += b.gap;
         });
         ctx.globalAlpha = 1;
-        // Top5／分享／表情排行競速條：依序生長，第一名強調
-        if (card.bars) {
+        if (card.kind === 'months' && card.bars) {
+          const baseY = y + 380, colW = 38, gap = (600 - colW * 12) / 11;
+          const peakI = card.bars.reduce((mi, b, i) => b.pct > card.bars[mi].pct ? i : mi, 0);
+          card.bars.forEach((bar, i) => {
+            const bp = easeOut((elapsed - 300 - i * 70) / 700);
+            const h = Math.max(6, 330 * Math.min(100, bar.pct) / 100) * bp;
+            const x = 60 + slideX + i * (colW + gap);
+            ctx.globalAlpha = i === peakI ? 1 : .4;
+            ctx.fillStyle = i === peakI ? accent : fg;
+            ctx.beginPath(); ctx.roundRect(x, baseY - h, colW, h, 8); ctx.fill();
+            ctx.globalAlpha = .9; ctx.fillStyle = fg;
+            ctx.font = '800 24px "Noto Sans TC", sans-serif';
+            ctx.fillText(String(i + 1), x + 8, baseY + 14);
+            if (i === peakI) { ctx.font = '900 30px "Noto Sans TC", sans-serif'; ctx.fillText(bar.value, x - 30, baseY - h - 44); }
+          });
+          ctx.globalAlpha = 1;
+        } else if (card.bars) {
           card.bars.forEach((bar, i) => {
             const bp = easeOut((elapsed - 340 - i * 150) / 800);
             const rowY = y + i * 78;
@@ -10958,7 +10974,7 @@ ${recentDialog || '（這是新對話的第一句）'}
       let recorder;
       try {
         recorder = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6000000 });
-      } catch (e) { showSnackbar('這個瀏覽器不支援錄製影片，可以改下載 PNG', true); return; }
+      } catch (e) { btn.textContent = '下載影片'; showSnackbar('這個瀏覽器不支援錄製影片，可以改下載 PNG', true); return; }
       const chunks = [];
       recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       const rec = { recorder, cancelled: false };
@@ -11004,7 +11020,7 @@ ${recentDialog || '（這是新對話的第一句）'}
     document.getElementById('wrappedPrev').addEventListener('click', e => { e.stopPropagation(); wrappedGo(-1); });
     document.getElementById('wrappedNext').addEventListener('click', e => { e.stopPropagation(); wrappedGo(1); });
     document.getElementById('wrappedDownload').addEventListener('click', e => { e.stopPropagation(); downloadWrappedPng(); });
-    document.getElementById('wrappedDownloadVideo').addEventListener('click', e => { e.stopPropagation(); downloadWrappedVideo(); });
+    document.getElementById('wrappedDownloadVideo').addEventListener('click', e => { e.stopPropagation(); downloadWrappedVideo().catch(err => { console.error(err); showSnackbar('影片產生失敗：' + (err && err.message || err), true); const b=document.getElementById('wrappedDownloadVideo'); if(b) b.textContent='下載影片'; wrappedRecording=null; }); });
     document.getElementById('wrappedModeSelect').addEventListener('change', async e => {
       if (!wrappedState) return;
       wrappedState.mode = e.target.value;
