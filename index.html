@@ -10318,9 +10318,6 @@ ${recentDialog || '（這是新對話的第一句）'}
         <div class="wrapped-kicker">${periodLabel}，你們聊了</div>
         <div class="wrapped-big">${wrappedNum(s.total)}<span style="font-size:.38em"> 則</span></div>
         <div class="wrapped-sub">總共打了 ${s.chars.toLocaleString()} 個字${wan}，分佈在 ${s.activeDays.toLocaleString()} 天裡。</div>` });
-      const firstCard = wrappedFirstCard(monthly ? s.firstMsg : (opts.firstEver || s.firstMsg),
-        { monthly, showChat: !s.scopeKey });
-      if (firstCard) cards.push(firstCard);
       if (s.busiestDay) cards.push({ kind: 'busiest', watermark: '🎉', confetti: true, html: `
         <div class="wrapped-kicker">最熱鬧的一天</div>
         <div class="wrapped-mid">${fmtDay(s.busiestDay)}</div>
@@ -10399,7 +10396,6 @@ ${recentDialog || '（這是新對話的第一句）'}
         s.shareTotal ? `分享 ${s.shareTotal.toLocaleString()} 則，最多是 ${SHARE_TYPE_LABELS[s.shareTypes[0].type] || s.shareTypes[0].type}` : '',
         s.peakHour >= 0 ? `活躍時段：${String(s.peakHour).padStart(2, '0')}:00 · ${wrappedHourTitle(s.peakHour)}` : '',
         s.longestStreak ? `最長連續聊天 ${s.longestStreak} 天` : '',
-        (monthly ? s.firstMsg : opts.firstEver) ? `${monthly ? '本月第一則' : '第一則訊息'}：${fmtWrappedTsDay((monthly ? s.firstMsg : opts.firstEver).ts)}` : '',
         s.longestSession && s.longestSession.count >= 2 ? `最長連續對話 ${fmtSessionDuration(s.longestSession.durationMs)}（${s.longestSession.count.toLocaleString()} 則）` : '',
         s.topEmoji ? `${s.emojiScope === 'all' ? '大家最常按的表情' : '你最常按的表情'}：${s.topEmoji}（${s.topEmojiUnits.toLocaleString()} 次）` : ''
       ].filter(Boolean);
