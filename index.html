@@ -10980,18 +10980,24 @@ ${recentDialog || '（這是新對話的第一句）'}
       recorder.start(250);
       const t0 = performance.now();
       await new Promise(resolve => {
-        const frame = now => {
-          const el = now - t0;
-          if (rec.cancelled || el >= totalMs) { draw(cards.length - 1, 1, perCard); resolve(); return; }
-          const idx = Math.min(cards.length - 1, Math.floor(el / perCard));
-          draw(idx, (el - idx * perCard) / perCard, el - idx * perCard);
-          btn.textContent = `取消錄製 ${Math.round(el / totalMs * 100)}%`;
-          requestAnimationFrame(frame);
-        };
-        requestAnimationFrame(frame);
+        // setInterval 而非 rAF：分頁被遮擋/手機鎖屏時 rAF 會停住導致錄製卡死
+        const iv = setInterval(() => {
+          try {
+            const el = performance.now() - t0;
+            if (rec.cancelled || el >= totalMs) {
+              clearInterval(iv);
+              try { draw(cards.length - 1, 1, perCard); } catch (e) {}
+              resolve(); return;
+            }
+            const idx = Math.min(cards.length - 1, Math.floor(el / perCard));
+            draw(idx, (el - idx * perCard) / perCard, el - idx * perCard);
+            btn.textContent = `取消錄製 ${Math.round(el / totalMs * 100)}%`;
+          } catch (e) { clearInterval(iv); console.error(e); resolve(); }
+        }, 33);
+        setTimeout(() => { clearInterval(iv); resolve(); }, totalMs + 8000); // 看門狗：絕不無限卡住
       });
       try { if (recorder.state !== 'inactive') recorder.stop(); } catch (e) {}
-      await done;
+      await Promise.race([done, new Promise(r => setTimeout(r, 5000))]);
       wrappedRecording = null;
       btn.textContent = '下載影片';
       if (rec.cancelled) { showSnackbar('已取消錄製影片'); return; }
