@@ -10809,6 +10809,69 @@ ${recentDialog || '（這是新對話的第一句）'}
       } catch (e) { console.warn('webm duration fix failed', e); }
       return blob;
     }
+async function fixMp4Duration(blob, durationMs) {
+  try {
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const typeAt = p => String.fromCharCode(buf[p], buf[p+1], buf[p+2], buf[p+3]);
+    let patched = 0;
+    const walk = (start, end, depth) => {
+      let pos = start;
+      while (pos + 8 <= end) {
+        let size = view.getUint32(pos);
+        const type = typeAt(pos + 4);
+        let header = 8;
+        if (size === 1) { size = Number(view.getBigUint64(pos + 8)); header = 16; }
+        else if (size === 0) size = end - pos;
+        if (size < header || pos + size > end + 8) break;
+        const body = pos + header;
+        if (type === 'mvhd' || type === 'mdhd') {
+          const ver = buf[body];
+          const tsOff = body + (ver === 1 ? 20 : 12);
+          const durOff = tsOff + 4;
+          const timescale = view.getUint32(tsOff);
+          if (timescale > 0) {
+            const dur = Math.round(durationMs / 1000 * timescale);
+            if (ver === 1) view.setBigUint64(durOff, BigInt(dur));
+            else view.setUint32(durOff, dur);
+            patched++;
+          }
+        } else if (type === 'tkhd') {
+          const ver = buf[body];
+          const durOff = body + (ver === 1 ? 28 : 20);
+          // tkhd duration 用 mvhd timescale，先找 mvhd timescale
+          patched++; // 佔位，實際在下面統一處理
+          tkhdOffsets.push({ durOff, ver });
+        } else if (type === 'mehd') {
+          const ver = buf[body];
+          tkhdOffsets.push({ durOff: body + 4, ver });
+          patched++;
+        } else if (['moov','trak','mdia','minf','stbl','edts','mvex'].includes(type) && depth < 6) {
+          walk(body, pos + size, depth + 1);
+        }
+        pos += size;
+      }
+    };
+    const tkhdOffsets = [];
+    walk(0, buf.length, 0);
+    // tkhd 需要 mvhd timescale：重新掃 mvhd
+    let mvTimescale = 1000;
+    for (let i = 0; i + 4 < buf.length; i++) {
+      if (typeAt(i) === 'mvhd') {
+        const ver = buf[i + 4];
+        mvTimescale = view.getUint32(i + 4 + (ver === 1 ? 20 : 12)) || 1000;
+        break;
+      }
+    }
+    for (const t of tkhdOffsets) {
+      const dur = Math.round(durationMs / 1000 * mvTimescale);
+      if (t.ver === 1) view.setBigUint64(t.durOff, BigInt(dur));
+      else view.setUint32(t.durOff, dur);
+    }
+    if (patched) return new Blob([buf], { type: blob.type });
+  } catch (e) { console.warn('mp4 duration fix failed', e); }
+  return blob;
+}
     let wrappedRecording = null; // { recorder, cancelled }
     function cancelWrappedRecording() {
       if (wrappedRecording) {
@@ -11067,6 +11130,7 @@ ${recentDialog || '（這是新對話的第一句）'}
       if (rec.cancelled) { showSnackbar('已取消錄製影片'); return; }
       let blob = new Blob(chunks, { type: mime.split(';')[0] });
       if (ext === 'webm') blob = await fixWebmDuration(blob, totalMs);
+      else blob = await fixMp4Duration(blob, totalMs);
       if (!blob.size) { showSnackbar('影片產生失敗，可以改下載 PNG', true); return; }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
